@@ -1,0 +1,528 @@
+/* Recogniser website
+   One stylesheet for every page: design tokens, a small reset, typography,
+   the page layout, and the shared components. Light appearance only, using
+   installed system fonts and no external resource. */
+
+/* Tokens */
+
+:root {
+  /* Light appearance only: white background, black text, neutral greys. */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f6f6f6;
+  --text: #0a0a0a;
+  --text-muted: #5c5c5c;
+  --border: #e4e4e4;
+  --border-strong: #b9b9b9;
+  --accent: #0a0a0a;
+  --accent-hover: #2b2b2b;
+  --accent-text: #ffffff;
+
+  /* Corner radii */
+  --radius-card: 6px;
+  --radius-control: 4px;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Layout */
+  --measure: 68ch;
+  --container: 1080px;
+
+  /* Type */
+  --font-sans: -apple-system, "Segoe UI", system-ui, Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono",
+    monospace;
+}
+
+/* Reset */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* Base */
+
+a {
+  color: var(--text);
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Typography */
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+h1 {
+  font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.5rem);
+}
+
+h2 {
+  margin-bottom: var(--space-4);
+  font-size: 1.375rem;
+}
+
+h3 {
+  margin-bottom: var(--space-2);
+  font-size: 1.0625rem;
+}
+
+p,
+ul,
+ol {
+  margin: 0 0 var(--space-4);
+}
+
+p:last-child,
+ul:last-child,
+ol:last-child {
+  margin-bottom: 0;
+}
+
+.lede {
+  max-width: var(--measure);
+  margin-top: var(--space-4);
+  color: var(--text-muted);
+  font-size: 1.125rem;
+}
+
+code {
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+/* Layout */
+
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--space-5);
+}
+
+.site-main {
+  flex: 1 0 auto;
+}
+
+/* Page title block: the first block of every page. */
+.page-head {
+  padding-block: var(--space-8);
+}
+
+.page-head .label {
+  margin-bottom: var(--space-3);
+}
+
+.page-head .actions,
+.hero .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+/* Homepage hero: the primary focus of the landing page. */
+.hero {
+  padding-block: var(--space-8);
+}
+
+/* Sections are separated by whitespace and a 1px rule. */
+.section {
+  padding-block: var(--space-7);
+  border-top: 1px solid var(--border);
+}
+
+/* Compact homepage block: a heading with a link to the full listing. */
+.section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+
+.section__head h2 {
+  margin-bottom: 0;
+}
+
+.section__more {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.section__more:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* Long-form page copy is limited to a comfortable measure. */
+.prose {
+  max-width: var(--measure);
+}
+
+.back-link {
+  margin-top: var(--space-6);
+}
+
+/* Header */
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-4);
+}
+
+/* Brand: the application icon and the wordmark, as one link to Home. */
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.site-brand:hover {
+  text-decoration: underline;
+}
+
+/* Navigation-sized logo, drawn at the image's own aspect ratio. */
+.site-brand__logo {
+  flex: none;
+  width: auto;
+  height: 28px;
+}
+
+/* Navigation */
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+.site-nav__link {
+  padding-block: var(--space-1);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.site-nav__link:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+}
+
+.site-nav__link[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Download is the only navigation item styled as a button. */
+.site-nav__link--button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--text);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.site-nav__link--button:hover {
+  background: var(--surface-subtle);
+  text-decoration: none;
+}
+
+.site-nav__external {
+  margin-left: 3px;
+  font-size: 0.8em;
+}
+
+/* Footer */
+
+.site-footer {
+  margin-top: auto;
+  padding-block: var(--space-7);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-8);
+}
+
+.site-footer__about {
+  flex: 1 1 260px;
+}
+
+.site-footer__product {
+  margin-bottom: var(--space-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.site-footer__summary {
+  max-width: 42ch;
+}
+
+.site-footer__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.site-footer__nav a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.site-footer__nav a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.site-footer__licence {
+  flex: 1 1 100%;
+}
+
+/* Buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.button:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-text);
+}
+
+.button--secondary {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.button--secondary:hover {
+  border-color: var(--text);
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+/* Cards */
+
+.card-list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+}
+
+.card__meta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.card__summary {
+  color: var(--text-muted);
+}
+
+.card__link {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+/* Type labels: small uppercase grey text, not coloured badges. */
+
+.label {
+  display: inline-block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Lists */
+
+.prose-list {
+  padding-left: var(--space-5);
+}
+
+.prose-list li + li {
+  margin-top: var(--space-2);
+}
+
+.link-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Data regions */
+
+/* Shown until a region has content, and when it has none. */
+.empty-state {
+  padding: var(--space-5);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text-muted);
+}
+
+/* Utilities */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 10;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-text);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* Responsive */
+
+@media (min-width: 720px) {
+  .hero {
+    padding-block: calc(var(--space-8) * 1.5);
+  }
+
+  .card-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1000px) {
+  .card-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav__link,
+  .site-nav__link--button,
+  .button {
+    transition: none;
+  }
+}

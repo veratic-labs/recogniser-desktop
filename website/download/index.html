@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download — Recogniser</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="site-brand" href="../index.html">
+        <img class="site-brand__logo" src="../assets/images/icon.png" alt="" width="1254" height="1254">
+        Recogniser
+      </a>
+      <nav class="site-nav" aria-label="Site">
+        <a class="site-nav__link" href="../index.html">Home</a>
+        <a class="site-nav__link" href="../models/">Models</a>
+        <a class="site-nav__link" href="../updates/">Updates</a>
+        <a class="site-nav__link site-nav__link--button" href="../download/" aria-current="page">Download</a>
+        <a class="site-nav__link" href="https://github.com/veratic-labs/recogniser-desktop" target="_blank" rel="noopener">GitHub<span class="site-nav__external" aria-hidden="true">&#8599;</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="site-main" id="main">
+    <div class="container">
+      <div class="page-head">
+        <p class="label">Download</p>
+        <h1>Download</h1>
+        <p class="lede">
+          Recogniser is a Windows desktop application. No public release is
+          available yet; setup files are published on GitHub Releases when there
+          is one.
+        </p>
+      </div>
+    </div>
+    <section class="section" aria-labelledby="platforms-title">
+      <div class="container">
+        <div class="prose">
+          <h2 id="platforms-title">Platforms</h2>
+          <ul class="prose-list">
+            <li>Windows 11 x64 — tested.</li>
+            <li>Windows 10 x64 — a documented target; compatibility has not been tested.</li>
+            <li>Windows on ARM and 32-bit Windows — not supported.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="requirements-title">
+      <div class="container">
+        <div class="prose">
+          <h2 id="requirements-title">System requirements</h2>
+          <ul class="prose-list">
+            <li>Microsoft Edge WebView2 Runtime, preinstalled on most Windows 11 computers and installed with Microsoft Edge.</li>
+            <li>Microsoft Visual C++ 2015–2022 Redistributable (x64).</li>
+            <li>.NET Framework 4.8, which ships with supported Windows.</li>
+            <li>Python is not required; the installer contains a complete private runtime.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="install-title">
+      <div class="container">
+        <div class="prose">
+          <h2 id="install-title">Install notes</h2>
+          <ul class="prose-list">
+            <li>Installs for the current user under <code>%LOCALAPPDATA%\Programs\recogniser</code>; administrator rights are not requested.</li>
+            <li>A Start-menu shortcut is always created; a desktop shortcut is optional.</li>
+            <li>Application data is kept under <code>%LOCALAPPDATA%\recogniser</code>, not inside the install directory.</li>
+            <li>There are no automatic updates; a newer version is installed by running its setup file.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="verify-title">
+      <div class="container">
+        <div class="prose">
+          <h2 id="verify-title">Verify your download</h2>
+          <p>
+            Each setup file is distributed with a <code>.sha256</code> file next
+            to it. Compare the two values before running the installer.
+          </p>
+          <p>
+            The installer is not code signed, so Windows SmartScreen may warn on
+            first run. Continue only after the value matches.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="releases-title">
+      <div class="container">
+        <div class="prose">
+          <h2 id="releases-title">Releases on GitHub</h2>
+          <p>
+            Setup files, release notes, and older versions are published on
+            <a href="https://github.com/veratic-labs/recogniser-desktop/releases" target="_blank" rel="noopener">GitHub Releases<span class="visually-hidden"> (opens in a new tab)</span></a>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div class="site-footer__about">
+        <p class="site-footer__product">Recogniser</p>
+        <p class="site-footer__summary">
+          A minimal desktop application for trying trained neural networks on
+          your own input.
+        </p>
+      </div>
+      <nav class="site-footer__nav" aria-label="Sections">
+        <a href="../index.html">Home</a>
+        <a href="../models/">Models</a>
+        <a href="../updates/">Updates</a>
+        <a href="../download/">Download</a>
+      </nav>
+      <nav class="site-footer__nav" aria-label="Project">
+        <a href="https://github.com/veratic-labs/recogniser-desktop" target="_blank" rel="noopener">GitHub repository<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <a href="https://github.com/veratic-labs/recogniser-desktop/blob/main/LICENSE" target="_blank" rel="noopener">License<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </nav>
+      <p class="site-footer__licence">Apache License 2.0</p>
+    </div>
+  </footer>
+</body>
+</html>

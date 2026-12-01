@@ -20,8 +20,11 @@ Anything not marked **Confirmed** must not be treated as an implemented requirem
 | --- | --- |
 | v0.1 | Initial plan: application context, information architecture, visual direction, technical architecture, directory structure, content model, six milestones, deployment options, open decisions |
 | v0.2 | Records the decisions confirmed at review (Section 4, items 26–42, mapped in Section 4.1) and corrects six defects: the Pages workflow omitted `actions/checkout` (Section 12.2); `releases.json` was wrongly required to match `packaging/version.txt` (Sections 3.7 and 9.4); Windows 10 wording contradicted itself (Sections 3.2, 3.5, 3.6, 5.5, 9.4); deployment and acceptance statements contradicted each other, including the uploaded artifact, the 404 page, and the desktop-versus-website `models/` directory (Sections 8, 10, 12); the update body vocabulary had no link block (Section 9.5); and milestone criteria inherited all of the above (Section 10) |
+| v0.3 | Records the M1 review revision: the website displays the product name as `Recogniser` (Sections 2, 3.1, 5.1, 5.5); the homepage is reduced to a hero with two actions, the reserved preview, and two compact latest blocks, so the capability section is dropped (Sections 5.2, 9.8); and the shared header carries the existing application icon as its logo (Sections 5.1, 6, 8, 11.5). Model display names such as `recogniser 0 (numbers)` and every repository, directory, module, and file name are unchanged |
 
 **Confirmed.** v0.2 changes no requirement of the site's scope. The four sections, the unified catalogue, the visual system, the directory structure, the content files, and the M1–M6 sequence are unchanged. Every change is a correction, a clarified responsibility, or a decision already taken by the user at review.
+
+**Confirmed.** v0.3 likewise changes no requirement of the site's scope: the four sections, the unified catalogue, the content schemas, the directory structure apart from the added logo asset, and the milestone sequence are unchanged. It records the M1 review, at which the user asked for capitalised website branding, a minimal homepage, and the existing product icon as the header logo.
 
 ## 1. Document status and scope
 
@@ -58,7 +61,7 @@ It is a product website, not a browser-based reimplementation of the desktop app
 
 **Confirmed** success criteria for the initial website:
 
-- A visitor understands what `recogniser` is, sees what it can do, and can reach a download link from the homepage.
+- A visitor understands what `Recogniser` is, sees what it can do, and can reach a download link from the homepage.
 - A visitor can browse every released model in one list, newest first, and open a detail page for each model.
 - A visitor can read current and historical project updates and open each article by its own URL.
 - The Download page shows the currently published release with the platform wording of Section 5.5.1, its prerequisites, and a verified installer link — or an explicit no-public-release state instead of a dead link.
@@ -95,6 +98,8 @@ Everything in this section was read from the working tree at commit `4ea249a` on
 | Runtime user data | `%LOCALAPPDATA%\recogniser\` (logs, WebView2 storage), overridable with an absolute `RECOGNISER_DATA_DIR` |
 | Licence | Apache License 2.0 (`LICENSE`) |
 | Git remote | `origin` → `git@github.com:veratic-labs/recogniser-desktop.git` |
+
+**Confirmed.** The application keeps the lower-case name in its window title, its installer metadata, and its own wordmark. The website displays the product name as `Recogniser` (Section 5.1), and model display names keep their established form, for example `recogniser 0 (numbers)`, on the website as well (Section 9.2).
 
 `recogniser 0 (numbers)` in detail, from `PLAN.md` and `README.md`:
 
@@ -359,7 +364,7 @@ The following decisions are already made and must not be reopened during impleme
 
 | Element | Behaviour |
 | --- | --- |
-| Wordmark `recogniser` | Links to Home; plain text, not an image |
+| Logo and wordmark `Recogniser` | The application icon, copied unchanged to `assets/images/icon.png`, at navigation size immediately left of the wordmark with its aspect ratio preserved; the pair is a single link to Home |
 | Home | Internal link |
 | Models | Internal link |
 | Updates | Internal link |
@@ -372,7 +377,7 @@ The following decisions are already made and must not be reopened during impleme
 
 | Element | Notes |
 | --- | --- |
-| Product line | `recogniser` with its one-sentence description |
+| Product line | `Recogniser` with its one-sentence description |
 | Section links | Home, Models, Updates, Download |
 | Project links | GitHub repository and the licence file (`LICENSE`), both as plain links |
 | Licence note | "Apache License 2.0" as plain text |
@@ -383,17 +388,16 @@ The following decisions are already made and must not be reopened during impleme
 
 ### 5.2 Home
 
-**Confirmed.** The homepage provides an overview and entry points rather than duplicating other pages. Proposed content order:
+**Confirmed.** The homepage is a minimal product landing page focused on two actions: download the application and explore the models. It does not repeat the capability statements, feature lists, or platform detail that belong to the Download and Models pages. Content order:
 
-1. Shared header.
-2. Product name and a concise product description.
-3. Primary download action.
-4. Secondary link to explore available models.
-5. Desktop application preview using real screenshots supplied by the user.
-6. Overview of the application's main capabilities.
-7. Recently released or updated models.
-8. Latest project updates.
-9. Shared footer.
+1. Shared header, including the logo and wordmark.
+2. Hero: `Recogniser` as the page's single `<h1>`, one concise description sentence, the primary Download action, and the secondary Explore models action.
+3. Desktop application preview using real screenshots supplied by the user; omitted until they are supplied.
+4. Compact latest-models block.
+5. Compact latest-updates block.
+6. Shared footer.
+
+**Confirmed.** The hero is the primary focus of the page: it carries the only `<h1>` and the two actions, and the compact blocks below are separated from it by whitespace and the shared 1 px rule. No introductory section, capability list, or second product explanation appears on the homepage.
 
 **Confirmed.** The latest-models block, the latest-updates block, and the download action all read from the same shared content sources as the Models, Updates, and Download pages. None of those three blocks is maintained separately for the homepage.
 
@@ -402,14 +406,15 @@ The following decisions are already made and must not be reopened during impleme
 | Block | Content | Source |
 | --- | --- | --- |
 | Product description | One sentence: a minimal desktop application for trying trained neural networks on your own input, starting with handwritten digits | Static page copy |
-| Primary action | "Download for Windows", with the current published version as small secondary text (for example `1.0.0`); the version text is omitted when no public release is recorded, and the action links to `download/` rather than straight to an installer file | `data/releases.json`, the entry flagged `current` |
-| Secondary action | "Explore the models" → `models/` | Static link |
+| Primary action | "Download"; links to `download/` rather than straight to an installer file, and shows the current published version as small secondary text (for example `1.0.0`), which is omitted while no public release is recorded | `data/releases.json`, the entry flagged `current` |
+| Secondary action | "Explore models" → `models/` | Static link |
 | Application preview | One or more user-supplied screenshots with short captions; omitted entirely until supplied | `assets/images/screenshots/` plus captions in page copy |
-| Capabilities | Four to six short statements drawn only from verified behaviour | Static page copy |
 | Latest models | The newest three models, using the same card component as the Models page | `data/models.json` |
 | Latest updates | The newest three updates with type label, date, and title | `data/updates.json` |
 
-**Proposal.** Capability statements may claim only what Section 3.1 verifies, for example: recognises a single handwritten digit from 0 to 9; accepts an image upload or a freehand drawing; runs locally with ONNX Runtime; shows a result only above the model's confidence threshold; offers light, dark, and follow-system appearance; is a Windows desktop application that needs no account and no network connection. Each statement must be traceable to `README.md`, `PLAN.md`, or `docs/INSTALL.md` when the copy is written.
+**Proposal.** Each compact block shows a heading, a link to its full listing ("All models", "All updates"), and the three newest entries. It reuses the card and row components of the listing pages rather than introducing a homepage-only layout.
+
+**Confirmed.** The homepage carries one description sentence only. It is drawn from the verified description in Section 3.1 and makes no capability claim the Download or Models pages do not also make.
 
 **Confirmed.** Screenshots are supplied or approved by the user. Until they exist, the preview section is omitted: no placeholder image, mock-up, browser-drawn approximation, or "screenshot coming soon" box is rendered.
 
@@ -477,7 +482,7 @@ The following decisions are already made and must not be reopened during impleme
 
 **Proposal** for the page layout:
 
-1. Current release block: version as a heading (`recogniser 1.0.0`), the platform wording from Section 5.5.1, the primary installer button, the `.sha256` link beside it, the release date when verified, and a note that the installer is unsigned so SmartScreen may warn.
+1. Current release block: version as a heading (`Recogniser 1.0.0`), the platform wording from Section 5.5.1, the primary installer button, the `.sha256` link beside it, the release date when verified, and a note that the installer is unsigned so SmartScreen may warn.
 2. "Platforms" block stating the tested platform and the documented target separately, and stating that Windows on ARM and 32-bit Windows are not supported.
 3. "System requirements" list: Microsoft Edge WebView2 Runtime; Visual C++ 2015–2022 x64 redistributable; no Python required.
 4. "Install notes" list: per-user install under `%LOCALAPPDATA%\Programs\recogniser`, Start-menu shortcut, data under `%LOCALAPPDATA%\recogniser`, no automatic updates.
@@ -538,6 +543,7 @@ Rationale for one template page with a query parameter instead of one HTML file 
 - Light appearance only. No dark theme, no `prefers-color-scheme` switching, no theme tokens.
 - Minimal and restrained: clear typographic hierarchy, generous whitespace, subtle borders, consistent spacing and corner radii, simple buttons and navigation, responsive behaviour.
 - Installed system fonts only; no web font download and no external font host (Section 4, item 27).
+- One image only: the application icon, used as the header logo at navigation size with its aspect ratio preserved (Section 5.1). No illustration, icon set, decorative image, or stock photograph is added.
 
 **Proposal** for the concrete system, expressed as CSS custom properties in one `styles.css`:
 
@@ -665,6 +671,7 @@ website/
       updates.js                listing + article rendering
       download.js               current-release rendering
     images/
+      icon.png                  site logo, copied unchanged from images/icon.png at the project root
       screenshots/              user-supplied, approved application screenshots
       models/                   per-model visual examples, where they exist
       favicon.ico or favicon.svg
@@ -906,7 +913,7 @@ The current file is empty, because no release has been published:
 
 ### 9.8 What is deliberately not content-managed
 
-**Confirmed.** The following stay in HTML or CSS because they are page structure or page-specific prose, not records: navigation and footer markup, page titles and introductions, the product description, capability statements, system requirements, install notes, the download verification instructions, and the 404 page. Turning these into content files would move them further from the reader without reducing maintenance work.
+**Confirmed.** The following stay in HTML or CSS because they are page structure or page-specific prose, not records: navigation and footer markup, page titles and introductions, the product description, system requirements, install notes, the download verification instructions, and the 404 page. Turning these into content files would move them further from the reader without reducing maintenance work.
 
 ## 10. Implementation milestones
 
@@ -918,12 +925,16 @@ Every milestone's checks are code and functional checks. Visual acceptance — l
 
 ### M1 — Site skeleton and design system
 
-**Deliverables.** `website/` with `index.html`, `models/index.html`, `updates/index.html`, `download/index.html`, `models/model.html`, `updates/article.html`, `404.html`; `assets/css/styles.css` with reset, tokens, typography, container, header, footer, button, card, and label components; the shared header and footer in all seven pages; `.nojekyll`; `website/README.md` with the preview command.
+**Deliverables.** `website/` with `index.html`, `models/index.html`, `updates/index.html`, `download/index.html`, `models/model.html`, `updates/article.html`, `404.html`; `assets/css/styles.css` with reset, tokens, typography, container, header and brand, footer, hero, button, card, and label components; `assets/images/icon.png` as a byte-identical copy of `images/icon.png`; the shared header and footer, including the logo, in all seven pages; a homepage limited to the hero, the reserved preview, and the two compact latest blocks; `.nojekyll`; `website/README.md` with the preview command.
 
 **Acceptance criteria.**
 
-- All seven HTML files parse and every internal link and stylesheet path resolves inside `website/` (checked by a link/path scan over the files).
-- Header and footer blocks are byte-identical across the seven pages apart from the active marker.
+- All seven HTML files parse and every internal link, stylesheet path, and image path resolves inside `website/` (checked by a link/path scan over the files).
+- Header and footer blocks are byte-identical across the seven pages apart from the active marker and the logo's path depth.
+- The product name is displayed as `Recogniser` in the header, the homepage `<h1>`, the page titles, the footer, and page copy, while model display names keep their established lower-case form (`recogniser 0 (numbers)`) and no repository, directory, module, or file name is renamed.
+- The logo and the wordmark form a single link to Home on all seven pages; the logo keeps its aspect ratio, and its path resolves on a page at the root, a page one directory deep, and `404.html` under the `/recogniser-desktop/` base path.
+- The header logo is the only image on the site and is served from `assets/images/` inside `website/`; the original `images/icon.png` is unchanged.
+- The homepage shows the hero with the only `<h1>`, one description sentence, the Download action to `download/`, and the Explore models action to `models/`; no capability list, feature grid, or second product explanation is present.
 - No page loads a runtime resource from another origin: no external stylesheet, script, font, image, iframe, or `fetch` target. External *navigation* links to the project's GitHub repository and licence are required by Section 5.1 and are exempt: they are `<a href>` destinations a visitor chooses to follow, not resources the page loads.
 - No page references an absolute `/` path except `404.html` (Section 12.3), and every script is served from `assets/js/`.
 - The site opens in a browser at 360 px, 768 px, 1024 px, and 1440 px widths and the navigation wraps without horizontal scrolling. (The user confirms the visual result.)
@@ -1060,7 +1071,7 @@ Add one object to `website/data/updates.json` with `type` set to `application`, 
 
 ### 11.5 Change navigation or the footer
 
-Edit the header or footer block in all seven HTML pages in one commit, keeping them identical apart from the active marker, then run the drift check. This is the only task that touches more than one file by design.
+Edit the header or footer block in all seven HTML pages in one commit, keeping them identical apart from the active marker and the logo's path depth, then run the drift check. This is the only task that touches more than one file by design.
 
 ### 11.6 Link the site from the project README
 
@@ -1157,7 +1168,7 @@ Because every link in the content pages is relative (Section 7.4), no base-path 
 | 4 | Model publication or update dates for `numbers-0` | `null`; the renderer omits unknown dates and sorts dated entries above undated ones (Section 9.6) | M2 for the undated state; later for real dates |
 | 5 | Whether evaluation results will ever be published, and from which measurement | `evaluation: []`; the section is omitted | M2 for the empty state; later for content |
 | 6 | Final site URL, and whether a custom domain replaces the project URL | The `/recogniser-desktop/` working assumption is used only in `404.html` (Section 12.3) | M6 (Section 4, item 41) |
-| 7 | Visual refinements after the user has seen the pages: any accent colour, wordmark treatment, or type-scale adjustment within the confirmed white/black system | The plain black-and-white system in Section 6 | M1 review, then iteratively on later feedback |
+| 7 | Visual refinements after the user has seen the pages: any accent colour or type-scale adjustment within the confirmed white/black system. The capitalised product name and the logo-and-wordmark header are decided (Sections 5.1, 5.2) | The plain black-and-white system in Section 6, the hero-led homepage, and the header logo | M1 review, then iteratively on later feedback |
 
 **Resolved in v0.2, for the record:** content files as JSON read with `fetch`; shared detail templates with `?id=` and `?slug=`; the Python checker as a development-only tool; the Actions deployment workflow; the project `README.md` link; footer GitHub and licence links; English only; system fonts and the white/black system; static-server preview; Windows 11 x64 as the only tested platform with Windows 10 x64 a documented, untested target. See Section 4.1.
 
@@ -1175,7 +1186,7 @@ Because every link in the content pages is relative (Section 7.4), no base-path 
 | 4 | Model publication dates, if model pages are to carry dates | `published` and `updated` are `null`; the date is omitted |
 | 5 | Evaluation results, if any are to be published, and the measurement that produced them | `evaluation: []`; the section is omitted |
 | 6 | The final site URL, and whether a custom domain is planned | The `404.html` base path is written at M6 (Section 14, item 6) |
-| 7 | Visual refinements, after the pages exist (Section 14, item 7) | The plain system in Section 6 is used |
+| 7 | Visual refinements, after the pages exist (Section 14, item 7) | The plain system in Section 6, the hero-led homepage, and the header logo are used |
 
 **Confirmed.** None of these inputs blocks the planning work, and none of them may be filled in by guesswork. Where an input is missing, the site omits the affected element rather than inventing it, and no milestone report claims that an omitted element exists.
 

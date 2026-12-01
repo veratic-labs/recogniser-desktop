@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recogniser</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="site-brand" href="index.html">
+        <img class="site-brand__logo" src="assets/images/icon.png" alt="" width="1254" height="1254">
+        Recogniser
+      </a>
+      <nav class="site-nav" aria-label="Site">
+        <a class="site-nav__link" href="index.html" aria-current="page">Home</a>
+        <a class="site-nav__link" href="models/">Models</a>
+        <a class="site-nav__link" href="updates/">Updates</a>
+        <a class="site-nav__link site-nav__link--button" href="download/">Download</a>
+        <a class="site-nav__link" href="https://github.com/veratic-labs/recogniser-desktop" target="_blank" rel="noopener">GitHub<span class="site-nav__external" aria-hidden="true">&#8599;</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="site-main" id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <h1 id="hero-title">Recogniser</h1>
+        <p class="lede">
+          A minimal desktop application for trying trained neural networks on
+          your own input, starting with handwritten digits.
+        </p>
+        <div class="actions">
+          <a class="button" href="download/">Download</a>
+          <a class="button button--secondary" href="models/">Explore models</a>
+        </div>
+      </div>
+    </section>
+    <!--
+      Application preview: the approved screenshots go here once they are
+      supplied. No placeholder is rendered until then (WEBPLAN 5.2).
+    -->
+    <section class="section" aria-labelledby="latest-models-title">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="latest-models-title">Latest models</h2>
+          <a class="section__more" href="models/">All models</a>
+        </div>
+        <div id="latest-models">
+          <p class="empty-state">No models are listed yet.</p>
+        </div>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="latest-updates-title">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="latest-updates-title">Latest updates</h2>
+          <a class="section__more" href="updates/">All updates</a>
+        </div>
+        <div id="latest-updates">
+          <p class="empty-state">No updates are published yet.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div class="site-footer__about">
+        <p class="site-footer__product">Recogniser</p>
+        <p class="site-footer__summary">
+          A minimal desktop application for trying trained neural networks on
+          your own input.
+        </p>
+      </div>
+      <nav class="site-footer__nav" aria-label="Sections">
+        <a href="index.html">Home</a>
+        <a href="models/">Models</a>
+        <a href="updates/">Updates</a>
+        <a href="download/">Download</a>
+      </nav>
+      <nav class="site-footer__nav" aria-label="Project">
+        <a href="https://github.com/veratic-labs/recogniser-desktop" target="_blank" rel="noopener">GitHub repository<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <a href="https://github.com/veratic-labs/recogniser-desktop/blob/main/LICENSE" target="_blank" rel="noopener">License<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </nav>
+      <p class="site-footer__licence">Apache License 2.0</p>
+    </div>
+  </footer>
+</body>
+</html>
