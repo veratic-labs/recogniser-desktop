@@ -425,6 +425,16 @@ code {
   color: var(--text-muted);
 }
 
+/* Card spacing comes from the card's own gap rather than the children. */
+.card > * {
+  margin-bottom: 0;
+}
+
+.card__image {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
 .card__link {
   margin-top: auto;
   padding-top: var(--space-2);
@@ -470,6 +480,52 @@ code {
   color: var(--text-muted);
 }
 
+/* Model detail */
+
+/* Section headings inside the detail are set further from the text above
+   than the text itself is. */
+.model-detail h2 {
+  margin-top: var(--space-6);
+}
+
+.model-detail > :first-child {
+  margin-top: 0;
+}
+
+.model-meta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* Specification: the term above its description on narrow screens, and a
+   two-column row when there is room. */
+.spec-list {
+  margin: 0 0 var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.spec-list__row {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.spec-list__term {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.spec-list__description {
+  margin: 0;
+}
+
+.spec-list__description .prose-list {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
 /* Utilities */
 
 .visually-hidden {
@@ -510,6 +566,11 @@ code {
 
   .card-list {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .spec-list__row {
+    grid-template-columns: 11rem 1fr;
+    align-items: baseline;
   }
 }
 

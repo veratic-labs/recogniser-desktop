@@ -1,0 +1,30 @@
+[
+  {
+    "id": "numbers-0",
+    "series": 0,
+    "name": "recogniser 0 (numbers)",
+    "category": "Numbers",
+    "categoryId": "numbers",
+    "published": null,
+    "updated": null,
+    "task": "Recognise one handwritten digit, from 0 to 9",
+    "summary": "A small baseline network that recognises a single handwritten digit, supplied as an image or drawn on the application's canvas.",
+    "architecture": "Multilayer perceptron: linear layers of 784 to 128 to 64 to 10, with ReLU after the first two layers",
+    "dataset": "MNIST",
+    "inputs": [
+      "An uploaded image, PNG or JPEG, up to 20 MB",
+      "A freehand drawing on the application's canvas"
+    ],
+    "inputSize": "28 × 28 pixels, one grayscale channel, values from 0 to 1",
+    "output": "Ten scores, one for each digit from 0 to 9",
+    "resultPolicy": "The digit is displayed only when its confidence reaches 0.90; a lower score shows an unable-to-predict message instead",
+    "evaluation": [],
+    "limitations": [
+      "One digit per image. Letters, symbols, and other character sets are not recognised.",
+      "The confidence score is a rejection heuristic, not a guarantee that the digit shown is correct.",
+      "An image that contains no digit is not guaranteed to be rejected.",
+      "Input unlike the training data may be rejected or misread."
+    ],
+    "image": null
+  }
+]
