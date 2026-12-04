@@ -29,17 +29,25 @@
         <p class="label">Download</p>
         <h1>Download</h1>
         <p class="lede">
-          Recogniser is a Windows desktop application. No public release is
-          available yet; setup files are published on GitHub Releases when there
-          is one.
+          Recogniser is a Windows desktop application. The current published
+          release, the platforms it is built for, and what it needs are listed
+          below.
         </p>
       </div>
     </div>
+    <section class="section" aria-labelledby="current-release-title">
+      <div class="container">
+        <h2 id="current-release-title">Current release</h2>
+        <div id="release-panel">
+          <p class="empty-state">Loading release information…</p>
+        </div>
+      </div>
+    </section>
     <section class="section" aria-labelledby="platforms-title">
       <div class="container">
         <div class="prose">
           <h2 id="platforms-title">Platforms</h2>
-          <ul class="prose-list">
+          <ul class="prose-list" id="platform-list">
             <li>Windows 11 x64 — tested.</li>
             <li>Windows 10 x64 — a documented target; compatibility has not been tested.</li>
             <li>Windows on ARM and 32-bit Windows — not supported.</li>
@@ -122,5 +130,7 @@
       <p class="site-footer__licence">Apache License 2.0</p>
     </div>
   </footer>
+  <script src="../assets/js/site.js" defer></script>
+  <script src="../assets/js/download.js" defer></script>
 </body>
 </html>

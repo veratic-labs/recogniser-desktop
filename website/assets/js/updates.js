@@ -15,10 +15,16 @@ window.Updates = (function () {
 
   const DATA_PATH = "../data/updates.json";
   const MODELS_PATH = "../data/models.json";
+  /* An article's optional release reference is checked against the release
+     records, and only the entry the Download page shows is linked. */
+  const RELEASES_PATH = "../data/releases.json";
   /* The updates/ pages sit one directory below the site root, so an article
-     is linked from its own directory and an image path climbs one level. */
+     is linked from its own directory and an image path climbs one level. A
+     page elsewhere, such as the homepage, passes its own options. */
   const ARTICLE_PAGE = "article.html";
+  const DEFAULT_OPTIONS = { articlePage: ARTICLE_PAGE };
   const MODEL_PAGE = "../models/model.html";
+  const DOWNLOAD_PAGE = "../download/";
   const ASSET_PREFIX = "../";
 
   /* The only accepted type values, and the label each one renders as. A value
@@ -38,8 +44,9 @@ window.Updates = (function () {
       : "";
   }
 
-  function articleUrl(slug) {
-    return ARTICLE_PAGE + "?slug=" + encodeURIComponent(slug);
+  function articleUrl(slug, custom) {
+    const settings = Object.assign({}, DEFAULT_OPTIONS, custom || {});
+    return settings.articlePage + "?slug=" + encodeURIComponent(slug);
   }
 
   function modelName(model) {
@@ -117,9 +124,44 @@ window.Updates = (function () {
       });
   }
 
+  /* The published releases, read only to resolve an article's optional release
+     reference. The flag travels with the version because a download link is
+     only correct for the release the Download page itself shows. Failing to
+     read them leaves that link out; it does not fail the article, which has
+     already loaded. */
+  function loadReleases(path) {
+    return Site.loadJson(path || RELEASES_PATH)
+      .then((values) => {
+        const list = Array.isArray(values) ? values : [];
+        return list
+          .filter((record) => record && typeof record === "object")
+          .map((record) => ({
+            version:
+              typeof record.version === "string" ? record.version.trim() : "",
+            current: record.current === true,
+          }))
+          .filter((record) => record.version !== "");
+      })
+      .catch((error) => {
+        console.warn(
+          "The release records could not be read, so release links are left out.",
+          error
+        );
+        return [];
+      });
+  }
+
+  /* The version the Download page shows: the single entry flagged current. No
+     flag, or more than one, means there is no version to link to, because the
+     Download page shows no single release in that state either. */
+  function currentVersion(releases) {
+    const flagged = releases.filter((record) => record.current);
+    return flagged.length === 1 ? flagged[0].version : null;
+  }
+
   /* One listing row. The whole row is the link, so the title, the date, the
      type label, and the summary are all part of the same target. */
-  function row(update) {
+  function row(update, custom) {
     const meta = document.createElement("p");
     meta.className = "update-row__meta";
     const label = typeLabel(update.type);
@@ -140,7 +182,7 @@ window.Updates = (function () {
 
     const link = document.createElement("a");
     link.className = "update-row__link";
-    link.href = articleUrl(update.slug);
+    link.href = articleUrl(update.slug, custom);
     link.append(
       ...[
         meta.childElementCount > 0 ? meta : null,
@@ -155,10 +197,10 @@ window.Updates = (function () {
     return item;
   }
 
-  function rowList(updates) {
+  function rowList(updates, custom) {
     const element = document.createElement("ul");
     element.className = "update-list";
-    updates.forEach((update) => element.append(row(update)));
+    updates.forEach((update) => element.append(row(update, custom)));
     return element;
   }
 
@@ -232,14 +274,13 @@ window.Updates = (function () {
   }
 
   /* The "Related" block: the models the article refers to, named and linked
-     from the model catalogue. Only identifiers that resolve to a model are
-     linked; an unknown one is reported and left out. */
-  function relatedSection(update, models) {
-    if (!Array.isArray(update.models) || update.models.length === 0) {
-      return null;
-    }
+     from the model catalogue, and the release it refers to when that version
+     is the current published release. Only references that resolve are linked;
+     an unknown or superseded one is reported and left out. */
+  function relatedSection(update, models, releases) {
     const entries = [];
-    update.models.forEach((id) => {
+    const modelIds = Array.isArray(update.models) ? update.models : [];
+    modelIds.forEach((id) => {
       const model = models.find((entry) => entry.id === id);
       if (!model) {
         console.warn(
@@ -253,6 +294,34 @@ window.Updates = (function () {
         href: MODEL_PAGE + "?id=" + encodeURIComponent(model.id),
       });
     });
+
+    const version =
+      typeof update.release === "string" ? update.release.trim() : "";
+    if (version !== "") {
+      const releaseRecords = Array.isArray(releases) ? releases : [];
+      const current = currentVersion(releaseRecords);
+      if (current === version) {
+        entries.push({
+          text: "Download Recogniser " + version,
+          href: DOWNLOAD_PAGE,
+        });
+      } else if (current === null) {
+        console.warn(
+          "No single release is recorded as current, so no release link is shown.",
+          version
+        );
+      } else if (releaseRecords.some((record) => record.version === version)) {
+        console.warn(
+          "An update refers to a release that is no longer current, so no release link is shown.",
+          version
+        );
+      } else {
+        console.warn(
+          "An update refers to a release that no release record defines.",
+          version
+        );
+      }
+    }
 
     const links = Site.linkList(entries);
     if (!links) {
@@ -300,14 +369,14 @@ window.Updates = (function () {
     }
   }
 
-  function renderArticle(container, update, models) {
+  function renderArticle(container, update, models, releases) {
     setPageHead(update);
 
     const nodes = [];
     const blocks = Array.isArray(update.body) ? update.body : [];
     blocks.forEach((block) => nodes.push(...blockNodes(block)));
 
-    const related = relatedSection(update, models);
+    const related = relatedSection(update, models, releases);
     if (related) {
       nodes.push(related);
     }
@@ -378,13 +447,14 @@ window.Updates = (function () {
     const slug = readSlug();
     Site.render(container, Site.loadingState("Loading update…"));
 
-    Promise.all([loadUpdates(), loadModels()])
+    Promise.all([loadUpdates(), loadModels(), loadReleases()])
       .then((results) => {
         const updates = results[0];
         const models = results[1];
+        const releases = results[2];
         const update = slug ? updates.find((entry) => entry.slug === slug) : null;
         if (update) {
-          renderArticle(container, update, models);
+          renderArticle(container, update, models, releases);
           return;
         }
         renderNotFound(container, slug);
@@ -414,5 +484,6 @@ window.Updates = (function () {
     articleUrl: articleUrl,
     loadUpdates: loadUpdates,
     sortUpdates: sortUpdates,
+    rowList: rowList,
   };
 })();

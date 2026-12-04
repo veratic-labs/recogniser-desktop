@@ -181,6 +181,14 @@ code {
   padding-block: var(--space-8);
 }
 
+/* The current published version under the hero's Download action. Hidden
+   until a release is recorded, so nothing is rendered in its place. */
+.hero__version {
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
 /* Sections are separated by whitespace and a 1px rule. */
 .section {
   padding-block: var(--space-7);
@@ -616,6 +624,55 @@ code {
   margin-top: var(--space-6);
   padding-top: var(--space-5);
   border-top: 1px solid var(--border);
+}
+
+/* Download page */
+
+/* The current-release block is the page's primary content: a bordered panel
+   so it stands apart from the platform and requirement lists below. */
+.release-panel {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+}
+
+.release-panel__title {
+  margin-bottom: var(--space-3);
+  font-size: 1.25rem;
+}
+
+.release-panel__meta {
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.release-panel__checksum {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.release-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.release-panel__note {
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+/* A control for an asset that is not published yet. It keeps the button's
+   shape so the state reads as unavailable rather than missing. */
+.button:disabled {
+  cursor: not-allowed;
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
 }
 
 /* Utilities */

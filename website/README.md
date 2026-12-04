@@ -26,17 +26,22 @@ website/
     js/site.js          Shared helpers: fetch, dates, element builders, states
     js/models.js        Model catalogue and model detail rendering
     js/updates.js       Update listing and update article rendering
+    js/download.js      Release records and the three download states
+    js/home.js          Homepage version line and the two latest blocks
     images/icon.png     Header logo, copied unchanged from images/icon.png
   data/
     models.json         Model metadata read by the catalogue and detail pages
     updates.json        Update articles read by the listing and article pages
+    releases.json       Published releases read by the download page and home
   .nojekyll             Tells GitHub Pages to serve files without Jekyll
 ```
 
 The model catalogue, the model detail page, the updates listing, and the update
 article template are rendered in the browser from `data/models.json` and
-`data/updates.json`. The homepage and the download page still show static empty
-states; a later milestone adds their data blocks.
+`data/updates.json`. The download page and the homepage's version line read
+`data/releases.json`, and the homepage's two latest blocks reuse the card and
+row renderers of the listing pages, so no page holds a copy of a fact that lives
+in a content file.
 
 ## Model content
 
@@ -86,6 +91,7 @@ instead of being rendered as a broken row.
 | `summary` | One sentence shown under the title in the listing |
 | `body` | Ordered list of content blocks (below) |
 | `models` | List of `models.json` ids the article is about |
+| `release` | Version of a release the article is about, or omitted |
 
 The listing shows every record, sorted by `date`, newest first, and uses the
 title as a stable tiebreaker when two are published on the same day. The article
@@ -96,7 +102,9 @@ reachable.
 
 `models/model.html` also gains a "Related updates" section listing the articles
 whose `models` list names that model. The section is left out entirely when no
-article refers to the model, so the page renders as it did before.
+article refers to the model, so the page renders as it did before. An article's
+"Related" section likewise lists the models it names, and links the Download
+page only when its `release` is the current release (see below).
 
 ### Body blocks
 
@@ -143,6 +151,101 @@ Only real, published articles belong in the committed file. A record added to
 test ordering, rendering, or a block type is removed before committing, and the
 listing is re-checked afterwards.
 
+## Release content
+
+`data/releases.json` lists published releases only. It is not a copy of
+`packaging/version.txt`: that file changes when a build is prepared, while this
+one changes when a release is actually published. The two values are allowed to
+differ, a difference is not an error, and no page reads `packaging/version.txt`.
+
+The committed file is `[]` until the first public release. One record has the
+shape below. It is an example: it records no real release and asserts nothing
+about what has been published. Every value in a real record must come from the
+published release, not from a plan, and the asset fields stay `null` until the
+asset exists:
+
+```json
+{
+  "version": "1.0.0",
+  "date": null,
+  "testedPlatforms": ["Windows 11 x64"],
+  "targetPlatforms": ["Windows 10 x64", "Windows 11 x64"],
+  "installer": null,
+  "installerSize": null,
+  "sha256": null,
+  "sha256Url": null,
+  "githubReleaseUrl": "https://github.com/veratic-labs/recogniser-desktop/releases",
+  "notesSlug": null,
+  "current": true
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Version of the published release, and the only version the site shows |
+| `date` | Verified publication date as `YYYY-MM-DD`, or `null` while unverified |
+| `testedPlatforms` | Fixed wording for the tested platform: `["Windows 11 x64"]` |
+| `targetPlatforms` | Documented targets: `["Windows 10 x64", "Windows 11 x64"]` |
+| `installer`, `sha256Url` | Absolute URL of the published asset, or `null` |
+| `installerSize`, `sha256` | From the build output where available; optional |
+| `githubReleaseUrl` | The release's page on GitHub, used by the GitHub Releases links |
+| `notesSlug` | Slug of an article in `data/updates.json`, or `null` |
+| `current` | Marks the latest public release |
+
+The entry flagged `current: true` is the release the site shows. If no entry
+carries the flag, the site renders the no-public-release state; it never falls
+back to the newest entry, so an unrecorded release is never presented as
+current. More than one flagged entry is ambiguous: the download page and the
+homepage version line then show the content-error state rather than guessing.
+Platform wording is never taken from a URL or a free-text field, only from
+`testedPlatforms` and `targetPlatforms`, and the page states the tested
+platform, the documented target, and the excluded platforms separately.
+
+### What the download page shows
+
+| Release records | Current release block |
+| --- | --- |
+| `[]`, or no entry flagged `current` | "No public release yet" with a GitHub Releases link. No version, no date, no download control, no release-notes link |
+| A `current` entry with `installer: null` | Version, date when recorded, a disabled "Installer not published yet", a GitHub Releases link, release notes only when `notesSlug` resolves |
+| A `current` entry with an `installer` URL | Version, date, size, checksum, enabled installer and `.sha256` links, release notes only when `notesSlug` resolves |
+
+A value the site cannot vouch for — a scheme other than `http:`/`https:`, a
+root-absolute or `..` path, a missing version, a date that is not `YYYY-MM-DD`,
+a checksum that is not 64 hex characters, a size without a unit — is dropped
+rather than rendered. A bad field degrades to a missing line, never to a broken
+or dangerous link. A `notesSlug` that names no article renders no link and logs
+a console warning.
+
+### Homepage blocks
+
+The homepage reads the same files. The download action carries the `current`
+version as small secondary text, and the line is hidden when no release is
+recorded. The two latest blocks render the three newest models and the three
+newest updates with the card and row components of the listing pages, in the
+same order, each with a link to its full page. An update article's release link
+appears only when its `release` names the current release, so the link never
+opens a Download page that shows a different version.
+
+### Publishing a release
+
+1. Publish the installer on GitHub Releases and verify the download works and
+   its checksum.
+2. Add the record to `data/releases.json` with the verified version, date, asset
+   URLs, and size.
+3. Set `current: true` on the new record and remove the flag from the previous
+   one. Keep the previous record.
+4. If there is a release-notes article, add it to `data/updates.json` and set
+   `notesSlug` to its slug.
+5. Change nothing else: the download page, the homepage version line, and the
+   article's release link all follow from the records. No HTML or script edit is
+   needed.
+
+Only a release that exists publicly is recorded. A version bumped in
+`packaging/version.txt` but not published adds nothing here, and the download
+page keeps showing the last published release. A record added to demonstrate a
+state is removed before committing, and the page is re-checked in the empty
+state.
+
 ## Preview locally
 
 The pages use relative links and one stylesheet, so any static file server
@@ -178,14 +281,18 @@ dark theme, colour accent, gradient, or decorative artwork beyond the
 application icon used as the header logo.
 
 Reusable pieces are `.site-header`, `.site-brand` (the logo and wordmark link),
-`.site-nav`, `.site-footer`, `.button` (with `.button--secondary`), `.card` and
-`.card-list` (with `.card__title`, `.card__summary`, `.card__meta`,
-`.card__image`), `.label`, `.lede`, `.empty-state`, `.model-meta`, `.spec-list`
-(with `.spec-list__row`, `.spec-list__term`, `.spec-list__description`),
-`.model-related`, `.update-list` and `.update-row` (with `.update-row__link`,
-`.update-row__title`, `.update-row__meta`, `.update-row__summary`),
-`.article-body`, `.article-figure` (with `.article-figure__caption`),
-`.article-related`, and `.visually-hidden`.
+`.site-nav`, `.site-footer`, `.button` (with `.button--secondary` and its
+disabled appearance), `.hero` (with `.hero__version`), `.section` (with
+`.section__head`, `.section__more`), `.page-head`, `.prose` (with
+`.prose-list`), `.card` and `.card-list` (with `.card__title`, `.card__summary`,
+`.card__meta`, `.card__image`), `.label`, `.lede`, `.empty-state`,
+`.release-panel` (with `.release-panel__title`, `.release-panel__meta`,
+`.release-panel__checksum`, `.release-panel__actions`, `.release-panel__note`),
+`.model-meta`, `.spec-list` (with `.spec-list__row`, `.spec-list__term`,
+`.spec-list__description`), `.model-related`, `.update-list` and `.update-row`
+(with `.update-row__link`, `.update-row__title`, `.update-row__meta`,
+`.update-row__summary`), `.article-body`, `.article-figure` (with
+`.article-figure__caption`), `.article-related`, and `.visually-hidden`.
 
 The updates listing is a rule-separated index rather than cards: the whole row
 is one link, so its date, type label, title, and summary share a target and the
@@ -193,7 +300,7 @@ list stays compact enough to scan.
 
 ## Scripts
 
-`assets/js/` holds three classic scripts, loaded with `defer` in that order, so
+`assets/js/` holds five classic scripts, loaded with `defer` in that order, so
 no build step, module loader, or bundler is involved:
 
 - `site.js` defines `window.Site`: the JSON fetch wrapper, UTC date parsing and
@@ -205,6 +312,17 @@ no build step, module loader, or bundler is involved:
 - `updates.js` defines `window.Updates`: reading `data/updates.json`, the
   listing rows, the article body blocks and their URL checks, related model
   links, and the not-found and failure states.
+- `download.js` defines `window.Download`: reading `data/releases.json`, the
+  current-entry selection, the three release states, the version line shared
+  with the homepage, and the record validation that drops values the site
+  cannot vouch for.
+- `home.js` defines `window.Home`: filling the homepage's latest-model and
+  latest-update blocks from the catalogue and listing renderers, capped at
+  three.
+
+`download.js` and `home.js` load their own content, so a page includes only the
+scripts it renders with: the download page loads `site.js` and `download.js`,
+and the homepage loads all five.
 
 Content text reaches the page only through `textContent` and DOM builders;
 `innerHTML` is never used, so text in a content file cannot become markup. A
@@ -224,10 +342,14 @@ paths, `http:` and `https:` links, `assets/images/models/` paths, and
   per page.
 - The site must not name a version, a release date, an accuracy figure, or a
   published download unless it has been published. When no public release
-  exists, the download page says so.
+  exists, the download page says so and the homepage version line is hidden.
 - Model facts live only in `data/models.json`. Never repeat a model name, date,
   architecture, or figure in HTML or JavaScript; add or correct it in the JSON
   record and the listing, the detail page, and the links follow.
+- Release facts live only in `data/releases.json`. Never write a version, date,
+  installer URL, size, or checksum into HTML or JavaScript, and never add a
+  second release list; every download control on the site reads the one entry
+  flagged `current`.
 - Update articles live only in `data/updates.json`. Never write an article's
   title, date, or body into HTML; add a record and the listing, the article
   page, and the model page's related links follow from it.
