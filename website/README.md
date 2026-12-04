@@ -28,11 +28,14 @@ website/
     js/updates.js       Update listing and update article rendering
     js/download.js      Release records and the three download states
     js/home.js          Homepage version line and the two latest blocks
-    images/icon.png     Header logo, copied unchanged from images/icon.png
+    images/icon.png     Header logo: 84 px screen derivative of images/icon.png
+    images/favicon.ico  Tab icon: 16, 32, and 48 px sizes from the same image
   data/
     models.json         Model metadata read by the catalogue and detail pages
     updates.json        Update articles read by the listing and article pages
     releases.json       Published releases read by the download page and home
+  tools/
+    check_content.py    Development-only consistency check (never published)
   .nojekyll             Tells GitHub Pages to serve files without Jekyll
 ```
 
@@ -158,11 +161,11 @@ listing is re-checked afterwards.
 one changes when a release is actually published. The two values are allowed to
 differ, a difference is not an error, and no page reads `packaging/version.txt`.
 
-The committed file is `[]` until the first public release. One record has the
-shape below. It is an example: it records no real release and asserts nothing
-about what has been published. Every value in a real record must come from the
-published release, not from a plan, and the asset fields stay `null` until the
-asset exists:
+Before the first public release the committed file is `[]`; each published
+release then adds one record. The shape below is an example rather than a record
+of a real release, and no value is copied from it: every value in a real record
+must come from the published release, not from a plan, and an asset field stays
+`null` until the asset exists:
 
 ```json
 {
@@ -207,7 +210,7 @@ platform, the documented target, and the excluded platforms separately.
 | --- | --- |
 | `[]`, or no entry flagged `current` | "No public release yet" with a GitHub Releases link. No version, no date, no download control, no release-notes link |
 | A `current` entry with `installer: null` | Version, date when recorded, a disabled "Installer not published yet", a GitHub Releases link, release notes only when `notesSlug` resolves |
-| A `current` entry with an `installer` URL | Version, date, size, checksum, enabled installer and `.sha256` links, release notes only when `notesSlug` resolves |
+| A `current` entry with an `installer` URL | Version, date, size, the checksum value, an enabled installer link, a `.sha256` link only when `sha256Url` is recorded, release notes only when `notesSlug` resolves |
 
 A value the site cannot vouch for — a scheme other than `http:`/`https:`, a
 root-absolute or `..` path, a missing version, a date that is not `YYYY-MM-DD`,
@@ -246,6 +249,61 @@ page keeps showing the last published release. A record added to demonstrate a
 state is removed before committing, and the page is re-checked in the empty
 state.
 
+## Consistency check
+
+`tools/check_content.py` is a development-only script that reads the three
+content files, the seven pages, the files those pages reference, and the model
+registry in `backend/model_registry.py`, then reports everything that does not
+match the rules this document describes. It uses the standard library only, adds
+no dependency, and is never loaded by a page.
+
+From the project root:
+
+```powershell
+.\venv\Scripts\python.exe website\tools\check_content.py
+```
+
+Each finding is printed on its own line, prefixed with the file it belongs to,
+and the exit status is 1 when there is at least one, so the check can gate a
+content commit. No findings means exit status 0, and the run ends with a count of
+the records and pages it read. An empty `updates.json` or `releases.json` is
+valid and passes.
+
+It checks:
+
+- **Records.** Required fields, `YYYY-MM-DD` dates, `http:`/`https:` URLs, a
+  `sha256` of 64 hex characters, an installer size with a unit, unique ids, and
+  known block types in an article body.
+- **Cross-references.** Every `models.json` record matches the registry's
+  categories, models, and series; every article `models` id, `release` version,
+  and `notesSlug` names something that exists; every `image` file exists.
+- **Releases.** At most one entry flagged `current`, no duplicate version, the
+  platform vocabulary, the field names the download page reads, and the required
+  fields on the current entry.
+- **Pages.** Charset, `lang`, title, viewport, favicon link, the
+  `header`/`nav`/`main`/`footer` landmarks, `<main id="main">`, the skip link as
+  the first link, exactly one leading `h1` with no skipped level, and a
+  `<noscript>` fallback on every page that renders from a content file.
+- **Links and resources.** Internal paths resolve to a file; no root-absolute
+  path outside `404.html`; `404.html` paths stay under `/recogniser-desktop/`;
+  every `img` has an `alt`; every `target="_blank"` has `rel="noopener"`; no
+  resource is loaded from another origin.
+- **Shared blocks.** The header and the footer are identical across all seven
+  pages once the `../` prefix and the `aria-current` marker are normalised, so a
+  navigation or footer edit made in one page is reported.
+- **Wording.** No page or content file claims an accuracy figure, a benchmark
+  result, another platform, a portable build, or a store listing, and no mention
+  of Windows 10 omits that it is a documented target that has not been tested.
+
+It never compares `data/releases.json` with `packaging/version.txt`. Those two
+record different facts and are allowed to differ (see
+[Release content](#release-content)); at most the tool prints an informational
+note that the build version is ahead of every published release, which is the
+normal state during development and never a finding.
+
+`tools/` and this `README.md` are development-only and are excluded from the
+deployment.
+
 ## Preview locally
 
 The pages use relative links and one stylesheet, so any static file server
@@ -280,12 +338,13 @@ whitespace and a 1 px rule. The site has a light appearance only; there is no
 dark theme, colour accent, gradient, or decorative artwork beyond the
 application icon used as the header logo.
 
-Reusable pieces are `.site-header`, `.site-brand` (the logo and wordmark link),
-`.site-nav`, `.site-footer`, `.button` (with `.button--secondary` and its
-disabled appearance), `.hero` (with `.hero__version`), `.section` (with
+Reusable pieces are `.skip-link`, `.site-header`, `.site-brand` (the logo and
+wordmark link), `.site-nav`, `.site-footer`, `.button` (with `.button--secondary`
+and its disabled appearance), `.hero` (with `.hero__version`), `.section` (with
 `.section__head`, `.section__more`), `.page-head`, `.prose` (with
-`.prose-list`), `.card` and `.card-list` (with `.card__title`, `.card__summary`,
-`.card__meta`, `.card__image`), `.label`, `.lede`, `.empty-state`,
+`.prose-list`), `.link-list`, `.card` and `.card-list` (with `.card__title`,
+`.card__summary`, `.card__meta`, `.card__image`), `.label`, `.lede`,
+`.empty-state`,
 `.release-panel` (with `.release-panel__title`, `.release-panel__meta`,
 `.release-panel__checksum`, `.release-panel__actions`, `.release-panel__note`),
 `.model-meta`, `.spec-list` (with `.spec-list__row`, `.spec-list__term`,
@@ -360,14 +419,182 @@ paths, `http:` and `https:` links, `assets/images/models/` paths, and
   the footer, and body copy. Model display names keep their own established form
   (`recogniser 0 (numbers)`), and repository, directory, module, and file names
   are unchanged.
-- The header logo is `assets/images/icon.png`, a byte-identical copy of the
-  application icon `images/icon.png` at the project root. Change the original,
-  then copy it again; never edit or re-export the website copy on its own. The
-  stylesheet sets its height and leaves the width automatic, so the aspect ratio
-  is kept.
+- The header logo is `assets/images/icon.png`, an 84 px derivative of the
+  application icon `images/icon.png` at the project root. The stylesheet draws it
+  at 28 px, so the derivative is three times the display size and stays sharp on
+  1x, 2x, and 3x displays, while the 1254 px original is never served to a
+  browser. Change the original and regenerate the derivative as described in
+  [Replace the logo or the tab icon](#replace-the-logo-or-the-tab-icon); never
+  edit or re-export the website copy by hand. The stylesheet sets its height and
+  leaves the width automatic, so the aspect ratio is kept, and the `width` and
+  `height` attributes in every page carry the derivative's own pixel size.
+
+## Accessibility
+
+- Every page opens with the skip link to `<main id="main">`, so it is the first
+  focusable element and the only way past the header without tabbing through it.
+  It is visible on focus, not hidden with `display: none`.
+- Every page has exactly one `h1`, leading the main content, and no heading level
+  is skipped below it. Section headings are `h2`, and a card or article title is
+  never a heading larger than the section that holds it.
+- Navigation landmarks carry `aria-label` (`Site`, `Sections`, `Project`), and the
+  active page is marked with `aria-current="page"`.
+- Images that would only repeat nearby text are decorative. The header logo
+  carries `alt=""`; a model or article image uses the `alt` written in its content
+  record, and an image field given as a bare path is rendered as decorative.
+- A link that opens a new tab says so: `target="_blank"` is always paired with
+  `rel="noopener"` and a `.visually-hidden` " (opens in a new tab)".
+- Every page that renders content from a JSON file carries a `<noscript>` notice
+  inside the container it fills, so a reader with scripting turned off is told why
+  the region is empty instead of meeting a blank box.
+- Content reaches the page through `textContent` and DOM builders, so nothing in a
+  content file can inject markup or an attribute.
+
+## Maintenance checklist
+
+Every change below ends with the same two steps: run
+`.\venv\Scripts\python.exe website\tools\check_content.py` from the project root
+and expect `no findings`, then preview the affected pages (see [Preview
+locally](#preview-locally)). A check that reports something is fixed before the
+change is committed.
+
+### Add a model
+
+1. Register the model in the desktop application first
+   (`backend/model_registry.py` plus its adapter), so the application and the site
+   describe the same thing. The checker reports a `models.json` record whose
+   category, model, or series the registry does not declare.
+2. Add one object to `data/models.json`, copying `id`, `series`, and `name` from
+   the registry verbatim and filling only fields that are verified. Leave
+   `published` and `updated` `null` and `evaluation` empty until a real date or
+   measurement exists.
+3. Add a visual example under `assets/images/models/` and reference it in `image`,
+   or leave `image` as `null`.
+4. Add an update entry of type `model` to `data/updates.json` announcing it, and
+   list the model's `id` in that article's `models`.
+5. Change nothing in HTML or JavaScript: the card, the detail page, the metadata
+   list, and the related links follow from the record.
+
+**Never:** renumber an existing series, reuse an `id`, reorder the file to change
+the display order, or add a card by hand to `models/index.html`.
+
+### Publish an application release
+
+Two distinct events, deliberately separated.
+
+**When the build changes, in the application repository only**
+
+1. Bump `packaging/version.txt`, rebuild, and produce the installer and its
+   `.sha256`. Nothing on the website changes yet and `data/releases.json` is not
+   edited.
+2. Do not commit the installer; `dist/` stays ignored.
+
+**When that build is published**
+
+3. Publish a GitHub Release with the installer and checksum attached, verify the
+   download, and note the release date it shows.
+4. Add the release-notes article to `data/updates.json` with type `application`, a
+   real `date`, and `release` set to the published version — or leave `notesSlug`
+   `null` and write the article later, in which case no release-notes link is
+   rendered until it exists.
+5. Add the record to `data/releases.json` with the published version, the verified
+   date, the asset URLs, the Section 5.5.1 platform lists, `notesSlug` when the
+   article exists, and `current: true` on the new entry only, removing the flag
+   from the previous one. Keep the previous record: the checker rejects two
+   `current` entries and a duplicate version.
+6. Run the checker and preview the Download page and the homepage. Confirm the
+   version shown is the published one and that no page reads
+   `packaging/version.txt`. A version bumped there alone changes nothing on the
+   site; that difference is expected and is not an error.
+7. Check the download page's three states: no current release, a current release
+   with no installer, and a current release with an installer.
+
+**Never:** record a version with no published asset, flag an unreleased build as
+`current`, point a release-notes link at an article that does not exist, or
+duplicate release information onto a page.
+
+### Publish an update article
+
+Follow [Publishing an update](#publishing-an-update). Choose `type` from
+`application`, `model`, or `project`, list the model ids the article is about, and
+set `release` only when the article is about a recorded release. Remove any record
+added to demonstrate rendering before committing.
+
+### Replace a screenshot
+
+The homepage's application preview is still a comment in `index.html`: no approved
+screenshot exists yet, and a placeholder, mock-up, or generated approximation must
+never stand in for one. When approved captures are supplied:
+
+1. Put the approved image in `assets/images/screenshots/` with a descriptive
+   hyphenated name.
+2. Replace the preview comment in `index.html` with the figure, keeping the
+   `src`, the `alt`, and any caption together.
+3. Remove the replaced file in the same change, so no orphan images accumulate.
+4. Confirm the new image is the one the user approved; never substitute a
+   different capture.
+
+### Replace the logo or the tab icon
+
+1. Change `images/icon.png` at the project root.
+2. Regenerate `assets/images/icon.png` from it as an 84 px square, three times the
+   28 px display size, and update the `width` and `height` attributes in all seven
+   pages to the new pixel size. From the project root, with the virtual
+   environment active, the derivative is reproduced by:
+
+   ```powershell
+   python -c "from PIL import Image; Image.open('images/icon.png').convert('RGBA').resize((84, 84), Image.LANCZOS).save('website/assets/images/icon.png', optimize=True)"
+   ```
+
+   Never edit or re-export the website copy by hand, and keep the original
+   `images/icon.png` unchanged.
+3. Regenerate `assets/images/favicon.ico` from the same source and keep the 16,
+   32, and 48 px sizes. The checker reports a missing favicon link, not a stale
+   icon file, so replace both together.
+4. Confirm the header logo still renders at its stylesheet height with the aspect
+   ratio kept, and that no page hard-codes a different width or height pair.
+
+### Change the navigation or the footer
+
+1. Edit all seven pages in the same change — `index.html`, `404.html`,
+   `models/index.html`, `models/model.html`, `updates/index.html`,
+   `updates/article.html`, and `download/index.html`.
+2. Keep the internal links relative: `../`-prefixed on the pages one directory
+   deep, and `/recogniser-desktop/`-prefixed only in `404.html`.
+3. Keep `aria-current="page"` on the one link that matches the page.
+4. Run the checker. It compares the header and the footer across the seven pages
+   and reports the page that differs, so an edit made in one page cannot pass.
+
+### Link the site from the project README
+
+Once the site is live and its URL is known, add one link to it in the project
+`README.md` at the repository root. That single link is the only change this plan
+makes outside `website/`, and it happens after publication, not before.
+
+### Before every content commit
+
+1. Run the consistency check and expect `no findings`.
+2. Preview with `python -m http.server 8000 --directory website` and click
+   through every page you touched, with scripting both on and off.
+3. Confirm no invented accuracy figure, version, date, platform, screenshot, or
+   other record has entered the content files, and no temporary record is left
+   behind.
+4. Confirm `releases.json` records only published releases, that any `current`
+   entry has a verified date and asset URL, and that no page reads
+   `packaging/version.txt`.
+5. Confirm no release-notes link points at an article that does not exist.
+6. Confirm no file outside `website/` changed, apart from an intended `README.md`
+   link.
 
 ## Deployment
 
 Publishing is not configured yet. A later milestone adds the GitHub Actions
 workflow that publishes this directory to GitHub Pages. When it does, the
 development-only files are excluded: this `README.md` and `tools/`.
+
+The published site is a project site, so it is served from
+`https://<owner>.github.io/recogniser-desktop/` rather than a domain root. Two
+files depend on that: `.nojekyll` keeps GitHub Pages from running the directory
+through Jekyll, and `404.html` uses `/recogniser-desktop/` paths because GitHub
+Pages serves that page at any depth. Every other page stays relative, so the site
+also works from `/` and from a local server.

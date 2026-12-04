@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "version": "1.0.0",
+    "date": "2026-11-26",
+    "testedPlatforms": ["Windows 11 x64"],
+    "targetPlatforms": ["Windows 10 x64", "Windows 11 x64"],
+    "installer": "https://github.com/veratic-labs/recogniser-desktop/releases/download/v1.0/recogniser-1.0-setup.exe",
+    "installerSize": "28.1 MB",
+    "sha256": "dddda0833dcaf96625648eb036de3fc1f4f540e4e655e18d77b35198a298715f",
+    "sha256Url": null,
+    "githubReleaseUrl": "https://github.com/veratic-labs/recogniser-desktop/releases/tag/v1.0",
+    "notesSlug": null,
+    "current": true
+  }
+]

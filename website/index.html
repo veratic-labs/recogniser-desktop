@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Recogniser</title>
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="icon" href="assets/images/favicon.ico" type="image/x-icon">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="container site-header__inner">
       <a class="site-brand" href="index.html">
-        <img class="site-brand__logo" src="assets/images/icon.png" alt="" width="1254" height="1254">
+        <img class="site-brand__logo" src="assets/images/icon.png" alt="" width="84" height="84">
         Recogniser
       </a>
       <nav class="site-nav" aria-label="Site">
@@ -49,7 +50,13 @@
           <a class="section__more" href="models/">All models</a>
         </div>
         <div id="latest-models">
-          <p class="empty-state">No models are listed yet.</p>
+          <noscript>
+            <p class="empty-state">
+              The latest models are loaded with JavaScript, so they are not
+              listed here with scripting turned off. The model records are kept
+              in the project's GitHub repository.
+            </p>
+          </noscript>
         </div>
       </div>
     </section>
@@ -60,7 +67,13 @@
           <a class="section__more" href="updates/">All updates</a>
         </div>
         <div id="latest-updates">
-          <p class="empty-state">No updates are published yet.</p>
+          <noscript>
+            <p class="empty-state">
+              The latest updates are loaded with JavaScript, so they are not
+              listed here with scripting turned off. The update records are kept
+              in the project's GitHub repository.
+            </p>
+          </noscript>
         </div>
       </div>
     </section>

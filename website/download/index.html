@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download — Recogniser</title>
   <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="icon" href="../assets/images/favicon.ico" type="image/x-icon">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="container site-header__inner">
       <a class="site-brand" href="../index.html">
-        <img class="site-brand__logo" src="../assets/images/icon.png" alt="" width="1254" height="1254">
+        <img class="site-brand__logo" src="../assets/images/icon.png" alt="" width="84" height="84">
         Recogniser
       </a>
       <nav class="site-nav" aria-label="Site">
@@ -29,9 +30,8 @@
         <p class="label">Download</p>
         <h1>Download</h1>
         <p class="lede">
-          Recogniser is a Windows desktop application. The current published
-          release, the platforms it is built for, and what it needs are listed
-          below.
+          Recogniser is a Windows desktop application. Its release status, the
+          platforms it is built for, and what it needs are listed below.
         </p>
       </div>
     </div>
@@ -39,7 +39,13 @@
       <div class="container">
         <h2 id="current-release-title">Current release</h2>
         <div id="release-panel">
-          <p class="empty-state">Loading release information…</p>
+          <noscript>
+            <p class="empty-state">
+              The release details are loaded with JavaScript, so they are not
+              shown here with scripting turned off. Releases are published on
+              GitHub Releases.
+            </p>
+          </noscript>
         </div>
       </div>
     </section>
@@ -62,7 +68,7 @@
           <ul class="prose-list">
             <li>Microsoft Edge WebView2 Runtime, preinstalled on most Windows 11 computers and installed with Microsoft Edge.</li>
             <li>Microsoft Visual C++ 2015–2022 Redistributable (x64).</li>
-            <li>.NET Framework 4.8, which ships with supported Windows.</li>
+            <li>.NET Framework 4.8, included in Windows 10 from the May 2019 Update and in Windows 11.</li>
             <li>Python is not required; the installer contains a complete private runtime.</li>
           </ul>
         </div>
@@ -86,8 +92,9 @@
         <div class="prose">
           <h2 id="verify-title">Verify your download</h2>
           <p>
-            Each setup file is distributed with a <code>.sha256</code> file next
-            to it. Compare the two values before running the installer.
+            Where a release publishes a checksum, its value is shown with the
+            installer above. Compare it with the file you downloaded before
+            running it.
           </p>
           <p>
             The installer is not code signed, so Windows SmartScreen may warn on
@@ -102,7 +109,8 @@
           <h2 id="releases-title">Releases on GitHub</h2>
           <p>
             Setup files, release notes, and older versions are published on
-            <a href="https://github.com/veratic-labs/recogniser-desktop/releases" target="_blank" rel="noopener">GitHub Releases<span class="visually-hidden"> (opens in a new tab)</span></a>.
+            <a href="https://github.com/veratic-labs/recogniser-desktop/releases" target="_blank" rel="noopener">GitHub Releases<span class="visually-hidden"> (opens in a new tab)</span></a>
+            when a release is available.
           </p>
         </div>
       </div>
