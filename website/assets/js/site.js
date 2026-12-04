@@ -134,6 +134,95 @@ window.Site = (function () {
     return element;
   }
 
+  /* Content links and images.
+
+     A URL from a content file reaches href or src only after one of these
+     checks accepts it, so a content file cannot point the page at a script,
+     at another origin, or at a path outside the site. */
+
+  const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+  const IMAGE_PATH = /^assets\/images\/[A-Za-z0-9._/-]+$/;
+
+  /* The site root as the browser resolved it, so the checks below work at a
+     domain root and under a project path such as /recogniser-desktop/. */
+  function siteRoot() {
+    return new URL("../", window.location.href);
+  }
+
+  /* A link written the way it would appear in the page's own markup: it is
+     resolved against the current document, must stay inside the site root,
+     and may not carry a scheme or start with a slash. */
+  function internalUrl(value) {
+    const candidate = typeof value === "string" ? value.trim() : "";
+    if (candidate === "" || SCHEME.test(candidate)) {
+      return null;
+    }
+    if (candidate.indexOf("/") === 0 || candidate.indexOf("\\") !== -1) {
+      return null;
+    }
+    let resolved;
+    try {
+      resolved = new URL(candidate, window.location.href);
+    } catch (error) {
+      return null;
+    }
+    const root = siteRoot();
+    if (resolved.origin !== root.origin) {
+      return null;
+    }
+    if (resolved.pathname.indexOf(root.pathname) !== 0) {
+      return null;
+    }
+    return candidate;
+  }
+
+  /* An absolute http or https URL that parses. Everything else is refused,
+     including protocol-relative values and other schemes. */
+  function externalUrl(value) {
+    const candidate = typeof value === "string" ? value.trim() : "";
+    if (!/^https?:\/\//i.test(candidate)) {
+      return null;
+    }
+    let resolved;
+    try {
+      resolved = new URL(candidate);
+    } catch (error) {
+      return null;
+    }
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+      return null;
+    }
+    if (!resolved.hostname) {
+      return null;
+    }
+    return resolved.href;
+  }
+
+  /* Either kind of link, or null. The caller decides how to render the text
+     of a refused value: as plain text, never as an unlinked element with a
+     half-set href. */
+  function linkTarget(value) {
+    const external = externalUrl(value);
+    if (external) {
+      return { href: external, external: true };
+    }
+    const internal = internalUrl(value);
+    if (internal) {
+      return { href: internal, external: false };
+    }
+    return null;
+  }
+
+  /* A local image under assets/images/, or null. Absolute URLs, paths that
+     climb out of the directory, and other schemes are refused. */
+  function imageUrl(value) {
+    const candidate = typeof value === "string" ? value.trim() : "";
+    if (!IMAGE_PATH.test(candidate) || candidate.indexOf("..") !== -1) {
+      return null;
+    }
+    return candidate;
+  }
+
   /* A "Specification" style definition list. Each row is a term and a
      description, either a string or an array of strings. Rows without both
      are dropped, so an absent field leaves no empty row behind. */
@@ -168,6 +257,27 @@ window.Site = (function () {
       group.className = "spec-list__row";
       group.append(term, description);
       element.append(group);
+    });
+    return element;
+  }
+
+  /* A vertical list of links, used by the "Related" blocks on the article and
+     model pages. Each entry is a text and a href; entries missing either are
+     dropped, and no link at all means no list. */
+  function linkList(entries, className) {
+    const filled = (Array.isArray(entries) ? entries : []).filter(
+      (entry) =>
+        entry && hasValue(entry.text) && hasValue(entry.href)
+    );
+    if (filled.length === 0) {
+      return null;
+    }
+    const element = document.createElement("ul");
+    element.className = className || "link-list";
+    filled.forEach((entry) => {
+      const item = document.createElement("li");
+      item.append(link(entry.text, entry.href, { external: entry.external }));
+      element.append(item);
     });
     return element;
   }
@@ -232,7 +342,12 @@ window.Site = (function () {
     paragraph: paragraph,
     list: list,
     heading: heading,
+    internalUrl: internalUrl,
+    externalUrl: externalUrl,
+    linkTarget: linkTarget,
+    imageUrl: imageUrl,
     definitionList: definitionList,
+    linkList: linkList,
     loadingState: loadingState,
     emptyState: emptyState,
     errorState: errorState,

@@ -25,16 +25,18 @@ website/
     css/styles.css      Single stylesheet: tokens, layout, and components
     js/site.js          Shared helpers: fetch, dates, element builders, states
     js/models.js        Model catalogue and model detail rendering
+    js/updates.js       Update listing and update article rendering
     images/icon.png     Header logo, copied unchanged from images/icon.png
   data/
     models.json         Model metadata read by the catalogue and detail pages
+    updates.json        Update articles read by the listing and article pages
   .nojekyll             Tells GitHub Pages to serve files without Jekyll
 ```
 
-The model catalogue and the model detail page are rendered in the browser from
-`data/models.json`. The homepage and the update pages still show static empty
-states, and the update article template is not wired to data yet; later
-milestones add those.
+The model catalogue, the model detail page, the updates listing, and the update
+article template are rendered in the browser from `data/models.json` and
+`data/updates.json`. The homepage and the download page still show static empty
+states; a later milestone adds their data blocks.
 
 ## Model content
 
@@ -67,6 +69,79 @@ To add a model, add one object to `data/models.json` and, if there is one, an
 image under `assets/images/models/`. Nothing else changes: no page or script
 edit is needed, and the card, the detail page, and the links follow from the
 record.
+
+## Update content
+
+`data/updates.json` is a list of objects, one per update article. `slug`,
+`title`, and `date` decide whether a record is listed: a record missing any of
+them cannot be linked to or ordered, so it is skipped with a console warning
+instead of being rendered as a broken row.
+
+| Field | Meaning |
+| --- | --- |
+| `slug` | Stable identifier, used as `article.html?slug=<slug>` |
+| `title` | Article heading, and the title on the listing row |
+| `date` | Publication date as `YYYY-MM-DD` |
+| `type` | `application`, `model`, or `project`. No other value renders a label |
+| `summary` | One sentence shown under the title in the listing |
+| `body` | Ordered list of content blocks (below) |
+| `models` | List of `models.json` ids the article is about |
+
+The listing shows every record, sorted by `date`, newest first, and uses the
+title as a stable tiebreaker when two are published on the same day. The article
+template renders whichever record its `?slug=` names; any other slug, or no slug
+at all, shows the not-found state with a link back to the listing. A newer entry
+at the top of the file never displaces an older article: every slug stays
+reachable.
+
+`models/model.html` also gains a "Related updates" section listing the articles
+whose `models` list names that model. The section is left out entirely when no
+article refers to the model, so the page renders as it did before.
+
+### Body blocks
+
+`body` is a list of blocks, rendered in order.
+
+| `type` | Fields | Renders as |
+| --- | --- | --- |
+| `paragraph` | `text` | A paragraph |
+| `heading` | `text` | A section heading |
+| `list` | `items` (list of strings) | A bulleted list |
+| `image` | `src`, `alt`, `caption` (optional) | A figure with a caption |
+| `link` | `text`, `url` | A paragraph holding one link |
+
+An unknown block type is skipped with a console warning, so a block added by a
+later milestone cannot break an article that already exists. Block text reaches
+the page through `textContent`, so markup written inside `text`, `items`, or
+`caption` appears as characters.
+
+### URLs in content
+
+- A `link` block holds either an `http:`/`https:` URL or a path inside
+  `website/`, written relative to the article page, for example
+  `../models/model.html?id=numbers-0`. An external link opens in a new tab with
+  `rel="noopener"` and a screen-reader hint.
+- A `javascript:`, `data:`, protocol-relative, root-absolute (`/…`), or
+  unparseable URL is refused. The block then renders its text with no `href`, so
+  a bad value degrades to a sentence instead of a hidden or dangerous link.
+- An `image` `src` is written as `assets/images/<file>`, with no scheme and no
+  `..`; the article page adds the `../` prefix itself. A refused source renders
+  no image at all, and the rest of the article is unaffected.
+- Paths stay relative so the site works at `/` and under the
+  `/recogniser-desktop/` base path alike.
+
+### Publishing an update
+
+1. Add one object to `data/updates.json`.
+2. For an image, copy the file into `assets/images/`.
+3. If the article is about an existing model, list that model's `id` in
+   `models`.
+4. Change nothing else: the listing, the article page, and the related links on
+   the model page all follow from the record. No HTML or script edit is needed.
+
+Only real, published articles belong in the committed file. A record added to
+test ordering, rendering, or a block type is removed before committing, and the
+listing is re-checked afterwards.
 
 ## Preview locally
 
@@ -106,24 +181,36 @@ Reusable pieces are `.site-header`, `.site-brand` (the logo and wordmark link),
 `.site-nav`, `.site-footer`, `.button` (with `.button--secondary`), `.card` and
 `.card-list` (with `.card__title`, `.card__summary`, `.card__meta`,
 `.card__image`), `.label`, `.lede`, `.empty-state`, `.model-meta`, `.spec-list`
-(with `.spec-list__row`, `.spec-list__term`, `.spec-list__description`), and
-`.visually-hidden`.
+(with `.spec-list__row`, `.spec-list__term`, `.spec-list__description`),
+`.model-related`, `.update-list` and `.update-row` (with `.update-row__link`,
+`.update-row__title`, `.update-row__meta`, `.update-row__summary`),
+`.article-body`, `.article-figure` (with `.article-figure__caption`),
+`.article-related`, and `.visually-hidden`.
+
+The updates listing is a rule-separated index rather than cards: the whole row
+is one link, so its date, type label, title, and summary share a target and the
+list stays compact enough to scan.
 
 ## Scripts
 
-`assets/js/` holds two classic scripts, loaded with `defer` in that order, so no
-build step, module loader, or bundler is involved:
+`assets/js/` holds three classic scripts, loaded with `defer` in that order, so
+no build step, module loader, or bundler is involved:
 
 - `site.js` defines `window.Site`: the JSON fetch wrapper, UTC date parsing and
-  `Intl.DateTimeFormat` display, element builders, and the loading, empty, and
-  error states.
+  `Intl.DateTimeFormat` display, element builders, the content-URL checks, and
+  the loading, empty, and error states.
 - `models.js` defines `window.Models`: reading `data/models.json`, sorting,
-  cards, the detail page, and the not-found and failure states.
+  cards, the detail page, its related-updates block, and the not-found and
+  failure states.
+- `updates.js` defines `window.Updates`: reading `data/updates.json`, the
+  listing rows, the article body blocks and their URL checks, related model
+  links, and the not-found and failure states.
 
 Content text reaches the page only through `textContent` and DOM builders;
 `innerHTML` is never used, so text in a content file cannot become markup. A
 URL is only assigned to `href` or `src` after a check that accepts relative site
-paths, `http:` and `https:` links, and `assets/images/models/` paths.
+paths, `http:` and `https:` links, `assets/images/models/` paths, and
+`assets/images/` article images.
 
 ## Editing rules
 
@@ -141,6 +228,9 @@ paths, `http:` and `https:` links, and `assets/images/models/` paths.
 - Model facts live only in `data/models.json`. Never repeat a model name, date,
   architecture, or figure in HTML or JavaScript; add or correct it in the JSON
   record and the listing, the detail page, and the links follow.
+- Update articles live only in `data/updates.json`. Never write an article's
+  title, date, or body into HTML; add a record and the listing, the article
+  page, and the model page's related links follow from it.
 - A record carries only verified facts. Leave a date `null` and `evaluation`
   empty until a real date or measurement exists, and do not add a temporary
   record to the committed file to demonstrate rendering.

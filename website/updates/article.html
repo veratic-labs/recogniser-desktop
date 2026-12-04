@@ -26,8 +26,8 @@
   <main class="site-main" id="main">
     <div class="container">
       <div class="page-head">
-        <p class="label">Update</p>
-        <h1 id="article-title">Project update</h1>
+        <p class="label" id="article-type">Update</p>
+        <h1 id="article-title">Update</h1>
         <p class="lede" id="article-meta">
           A single update, opened from the updates list.
         </p>
@@ -35,8 +35,8 @@
     </div>
     <div class="section">
       <div class="container">
-        <article class="prose" id="article">
-          <p class="empty-state">No update is selected.</p>
+        <article class="prose article-body" id="article">
+          <p class="empty-state">Loading update…</p>
         </article>
         <p class="back-link"><a href="index.html">All updates</a></p>
       </div>
@@ -64,5 +64,7 @@
       <p class="site-footer__licence">Apache License 2.0</p>
     </div>
   </footer>
+  <script src="../assets/js/site.js" defer></script>
+  <script src="../assets/js/updates.js" defer></script>
 </body>
 </html>

@@ -18,6 +18,10 @@ window.Models = (function () {
      elsewhere passes its own options. */
   const DEFAULT_OPTIONS = { detailPage: "model.html", assetPrefix: "../" };
   const IMAGE_PATH = /^assets\/images\/models\/[A-Za-z0-9._\/-]+$/;
+  /* The model page also lists the update articles that refer to it, so it
+     reads the update records and links into the updates folder. */
+  const UPDATES_PATH = "../data/updates.json";
+  const UPDATE_ARTICLE = "../updates/article.html?slug=";
 
   function options(custom) {
     return Object.assign({}, DEFAULT_OPTIONS, custom || {});
@@ -256,10 +260,78 @@ window.Models = (function () {
     return nodes;
   }
 
+  /* The update articles that name this model, newest first, read from the
+     updates content file. A missing or unreadable file leaves the section out
+     rather than failing the page: the model record itself has already
+     loaded. */
+  function relatedUpdates(model) {
+    if (!model || !Site.hasValue(model.id)) {
+      return Promise.resolve([]);
+    }
+    const id = model.id;
+    return Site.loadJson(UPDATES_PATH)
+      .then((values) => {
+        const updates = Array.isArray(values) ? values : [];
+        return updates
+          .filter(
+            (entry) =>
+              entry &&
+              typeof entry === "object" &&
+              typeof entry.slug === "string" &&
+              entry.slug.trim() !== "" &&
+              typeof entry.title === "string" &&
+              entry.title.trim() !== "" &&
+              Site.parseDate(entry.date) &&
+              Array.isArray(entry.models) &&
+              entry.models.indexOf(id) !== -1
+          )
+          .sort((first, second) => {
+            if (first.date === second.date) {
+              return 0;
+            }
+            return first.date < second.date ? 1 : -1;
+          });
+      })
+      .catch((error) => {
+        console.warn("Related updates could not be read.", error);
+        return [];
+      });
+  }
+
+  /* A "Related updates" block, or null when no article refers to the model,
+     in which case the page renders exactly as a record with no updates does. */
+  function relatedSection(updates) {
+    const links = Site.linkList(
+      updates.map((update) => ({
+        text: update.title,
+        href: UPDATE_ARTICLE + encodeURIComponent(update.slug),
+      }))
+    );
+    if (!links) {
+      return null;
+    }
+    const section = document.createElement("section");
+    section.className = "model-related";
+    section.append(Site.heading("Related updates"), links);
+    return section;
+  }
+
+  /* Appended once the update records have been read, so a slow or missing
+     file never delays the model itself. */
+  function appendRelated(container, model) {
+    relatedUpdates(model).then((updates) => {
+      const section = relatedSection(updates);
+      if (section && container.isConnected) {
+        container.append(section);
+      }
+    });
+  }
+
   function renderModel(container, model) {
     const opening = Site.hasValue(model.task) ? model.task : model.summary;
     setPageHead(displayName(model), opening);
     Site.render(container, detailNodes(model, opening));
+    appendRelated(container, model);
   }
 
   function renderNotFound(container, id) {

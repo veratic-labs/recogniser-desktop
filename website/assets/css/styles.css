@@ -526,6 +526,98 @@ code {
   padding-left: var(--space-4);
 }
 
+/* Model detail: the update articles that refer to a model, if any. */
+
+.model-related {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+/* Updates list */
+
+/* A rule-separated index rather than cards: the whole row is one link, so the
+   date, the type, the title, and the summary stay together and the list stays
+   compact enough to scan. */
+
+.update-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.update-row {
+  border-bottom: 1px solid var(--border);
+}
+
+.update-row__link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-4);
+  color: inherit;
+  text-decoration: none;
+}
+
+.update-row__link > * {
+  margin-bottom: 0;
+}
+
+.update-row__link:hover .update-row__title,
+.update-row__link:focus-visible .update-row__title {
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+.update-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.update-row__summary {
+  color: var(--text-muted);
+}
+
+/* Update article */
+
+/* The article is the same prose text as a model record, with section
+   headings, images, and the related block set apart from the text above. */
+
+.article-body > :first-child {
+  margin-top: 0;
+}
+
+.article-body h2 {
+  margin-top: var(--space-6);
+}
+
+.article-figure {
+  margin: 0 0 var(--space-4);
+}
+
+.article-figure img {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.article-figure__caption {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.article-related {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
 /* Utilities */
 
 .visually-hidden {
