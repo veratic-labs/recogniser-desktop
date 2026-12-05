@@ -4,8 +4,7 @@ A minimal desktop application for trying trained neural networks on your own inp
 opens in a native window, lists the registered models by category, and recognises uploaded
 images and drawings without sending anything off the machine.
 
-The registry holds one category, `Numbers`, with one model, `recogniser 0 (numbers)`. Earlier
-plans are archived in [docs/plans/archive/](docs/plans/archive/); [PLAN.md](PLAN.md) is active.
+The registry holds one category, `Numbers`, with one model, `recogniser 0 (numbers)`.
 
 ## Requirements
 
@@ -51,13 +50,11 @@ python -m unittest discover -s tests -v
 
 The suite is `unittest`, with no GUI, network access, or real inference. It covers registry
 integrity, the model resource mapping, adapter mode coverage, API validation and fallback
-messages, and adapter error-to-status mapping. Without activation, use
-`.\venv\Scripts\python.exe -m unittest discover -s tests -v`.
+messages, and adapter error-to-status mapping.
 
 ## Build and install
 
-The Windows executable bundle and the Inno Setup installer are produced with one command
-each:
+The Windows bundle and the Inno Setup installer are produced with one command each:
 
 ```powershell
 .\packaging\build.ps1            # tests, bundle, frozen self-tests, manifest
@@ -67,6 +64,13 @@ each:
 Building the installer needs Inno Setup 7; installing a finished build needs neither Python nor
 this repository. [docs/BUILDING.md](docs/BUILDING.md) covers prerequisites, outputs, and
 troubleshooting; [docs/INSTALL.md](docs/INSTALL.md) covers installing and uninstalling.
+
+## Website and releases
+
+The public site is published from `website/` to
+<https://veratic-labs.github.io/recogniser-desktop/> by `.github/workflows/static.yml` on
+every push to `main`. [docs/WEBSITE.md](docs/WEBSITE.md) owns its content files and publishing
+rules; [docs/RELEASING.md](docs/RELEASING.md) turns a reviewed build into a published release.
 
 ## Current behaviour
 
@@ -84,9 +88,8 @@ troubleshooting; [docs/INSTALL.md](docs/INSTALL.md) covers installing and uninst
   **Recognise** runs inference only when clicked. Another selection replaces the preview and
   clears the result, while cancelling the picker keeps both.
 - **Freehand drawing** shows a canvas that follows the resolved theme. **Clear** empties it,
-  disables itself, and drops the previous result, and the button stays disabled until the
-  canvas has ink. Changing the appearance recolours background and strokes together, so the
-  geometry is preserved.
+  disables itself, and drops the previous result; it stays disabled until the canvas has ink.
+  Changing the appearance recolours background and strokes together.
 - A submitted drawing carries a `canvas_polarity` value describing the submitted pixels
   rather than the current theme, so a prediction does not depend on the appearance setting;
   a blank canvas is rejected before inference.
@@ -95,8 +98,7 @@ troubleshooting; [docs/INSTALL.md](docs/INSTALL.md) covers installing and uninst
   [docs/MODELS.md](docs/MODELS.md). The confidence percentage is never displayed.
 - Result and status styling follow
   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-result-envelope); a model failure never
-  reveals internal details or a path. The input mode and the result and status area share
-  one workspace, with no separate processed-image preview.
+  reveals internal details or a path, and there is no separate processed-image preview.
 - Light mode is the default, and the appearance menu offers Light, Dark, and Follow system.
   The choice is held in memory for the session, because persistence is an open product
   decision.
@@ -110,12 +112,12 @@ models/0-numbers/     The ONNX model and its original inference script
 packaging/            build.ps1, launcher.py, prepare_build.py, spec, iss, version.txt, assets/
 tests/                test_registry_and_api.py, test_paths_and_diagnostics.py
 website/              Public site: pages, assets/, data/, tools/check_content.py
-docs/                 ARCHITECTURE.md, MODELS.md, DEVELOPMENT.md, BUILDING.md, INSTALL.md
+docs/                 ARCHITECTURE.md, MODELS.md, DEVELOPMENT.md, BUILDING.md, INSTALL.md,
+                      WEBSITE.md, RELEASING.md
 docs/plans/           README.md and archive/ with completed plans 001-003
 .github/workflows/    static.yml, which publishes website/ to GitHub Pages
-AGENTS.md             Agent workflow policy
-PLAN.md               The one active plan
-README.md             This entry point
+AGENTS.md, PLAN.md,   Agent workflow policy, the one active plan, and this entry point
+  README.md
 requirements.txt      Runtime dependency version ranges
 LICENSE               Apache License 2.0
 ```

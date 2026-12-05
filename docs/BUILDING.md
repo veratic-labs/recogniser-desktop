@@ -1,9 +1,9 @@
 # Building recogniser
 
 This document describes how the Windows executable bundle and the Inno Setup
-installer are produced. For installing a finished build, see
-[INSTALL.md](INSTALL.md). For running from source, see the project
-[README](../README.md).
+installer are produced. Publishing a build as a release is
+[RELEASING.md](RELEASING.md); installing a finished build is [INSTALL.md](INSTALL.md),
+and running from source is the project [README](../README.md).
 
 All commands run in PowerShell from the project root, which is the directory
 containing `README.md` and `packaging\`.

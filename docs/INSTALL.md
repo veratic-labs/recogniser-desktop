@@ -1,7 +1,8 @@
 # Installing recogniser
 
 This document is for someone installing a finished build. To build it from
-source, see [BUILDING.md](BUILDING.md).
+source, see [BUILDING.md](BUILDING.md). The current installer is offered at
+<https://veratic-labs.github.io/recogniser-desktop/download/>.
 
 ## Requirements
 
@@ -15,15 +16,16 @@ Python is **not** required. The installer contains a complete private runtime.
 
 ## Verify the download
 
-Each installer is distributed with a `.sha256` file next to it. To compare, in
-PowerShell:
+The download page shows the SHA-256 digest of the current installer. Compare it
+with the file you received:
 
 ```powershell
-Get-FileHash .\recogniser-1.0.0-setup.exe -Algorithm SHA256
+Get-FileHash .\recogniser-1.0-setup.exe -Algorithm SHA256
 ```
 
-The printed hash must equal the contents of
-`recogniser-1.0.0-setup.exe.sha256`.
+The printed hash must equal the digest shown on the download page, which is also
+reported as the asset's digest on its GitHub release. If a `.sha256` file is
+offered with the download, that same hash is its first field.
 
 The installer is not code signed, so Windows SmartScreen may show "Windows
 protected your PC" the first time it runs. Use **More info** → **Run anyway** only
@@ -31,7 +33,9 @@ after the hash matches.
 
 ## Install
 
-1. Run `recogniser-<version>-setup.exe`.
+1. Run `recogniser-1.0-setup.exe`. The published name drops a trailing `.0` from
+   the version, so an installer you built yourself from the same version is
+   named `recogniser-1.0.0-setup.exe`.
 2. Accept the default location or choose another.
 3. The desktop shortcut is an optional, unchecked task; a Start-menu shortcut is
    always created.
@@ -44,7 +48,7 @@ under `%LOCALAPPDATA%\Programs\recogniser`. `packaging\recogniser.iss` sets
 Unattended install:
 
 ```powershell
-.\recogniser-1.0.0-setup.exe /SILENT /SUPPRESSMSGBOXES /NORESTART
+.\recogniser-1.0-setup.exe /SILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
 ## Launch
@@ -84,7 +88,8 @@ lets Windows list and remove the application.
 
 ## Upgrade
 
-Run the newer `recogniser-<version>-setup.exe`. It uses the same `AppId`, so
+Run the newer installer, which for the current release is
+`recogniser-1.0-setup.exe`. It uses the same `AppId`, so
 Windows treats it as the same product: the files in the install directory are
 replaced and your data under `%LOCALAPPDATA%\recogniser` is untouched. There is no
 downgrade protection, so an older installer can also be run over a newer
@@ -120,7 +125,7 @@ Unattended uninstall:
 | "recogniser cannot start" and a message about the WebView2 Runtime | Install the Microsoft Edge WebView2 Runtime, then start the application again |
 | The window does not open and nothing appears | Read `%LOCALAPPDATA%\recogniser\logs\recogniser.log`; startup failures are logged there |
 | "Something went wrong while loading the model" | The installation is incomplete or the model files are missing. Reinstall; the log has the underlying error |
-| SmartScreen blocks the installer | The installer is unsigned. Check the SHA-256 first, then choose **More info** → **Run anyway** |
+| SmartScreen blocks the installer | The installer is unsigned. Check the SHA-256 against the digest on the download page, then choose **More info** → **Run anyway** |
 | Setup refuses to continue on Windows on ARM | Only x64 is built and tested |
 | An old version still starts after installing a newer one | The Start-menu shortcut may point at a different copy. Uninstall the old version first |
 

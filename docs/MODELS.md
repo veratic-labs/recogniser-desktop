@@ -222,10 +222,11 @@ adapter are ready.
 ## The website record
 
 `website/data/models.json` holds a separate, hand-written description of each
-published model for the public site. It is not generated from the registry, not read by
-the application, and not checked against it, so keeping it accurate is a manual step.
-Its schema and how a record is added or updated are covered by the website's own
-documentation in [../website/README.md](../website/README.md).
+published model for the public site. It is not generated from the registry and the
+application never reads it, but `website/tools/check_content.py` compares its `id`,
+`series`, `name`, `categoryId`, and `category` with the registry and reports a
+mismatch. Register the model first, then describe it, keeping the registry as the
+source of those five values. `docs/WEBSITE.md` owns the record's schema.
 
 ## Limitations
 
