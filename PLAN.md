@@ -1,457 +1,1020 @@
-# recogniser — Development Plan
+# Recogniser - Documentation Reorganisation Plan
 
-Status: requirements draft v0.8. Confirmed decisions and provisional proposals are identified separately. This document defines the product, architecture, implementation milestones, and acceptance criteria. Agent workflow instructions will be maintained separately in `AGENT.md`.
+Status: **approved v0.2 (4 December 2026).** The user accepted this plan and confirmed
+decisions Q1-Q7, recorded in Section 11.3. Work proceeds one milestone at a time, and no
+milestone starts before the user accepts the previous one (Section 9).
 
-Current state: Milestones 1–4 are complete. The category-navigation refactor recorded in Section 8 is implemented across backend and frontend. The legacy model-based API has been removed, so the category-aware methods are the only recognition entry points. Milestone 4 delivered category-owned successful-result rendering, the API mode-message fallback, focused tests with extension documentation, and final regression verification; user acceptance of the interface is confirmed.
+Date of the inspection recorded below: 4 December 2026. Every fact in Section 2 was
+produced by a command or an HTTP/API read during that inspection; unverified items are
+listed separately in Section 2.6 and are not relied on. Section 2.1 also records the
+repository synchronisation performed before M1, which brought the checkout to `36f3689`
+and made `.github/workflows/static.yml` present locally.
 
-## 1. Project Goal
+This document is the one active plan and therefore lives at the repository root as
+`PLAN.md`. It was written as `REORGANISATION_PLAN.md` and took the root name in M1, once
+the historical product plan had been archived as
+`docs/plans/archive/001-initial-development.md` (Section 7.5); the move is recorded in
+Section 9. Section 13 describes how this document itself is archived, as 004, when the
+work is finished.
 
-Build `recogniser`, a Python desktop application using pywebview and HTML/CSS/JavaScript, so users can interact with trained neural networks exported to ONNX.
+---
 
-The first supported category is `Numbers`, which contains the MNIST MLP `recogniser 0 (numbers)`. Future releases may introduce CNNs and categories for other tasks.
+## 1. Purpose, status, and constraints
 
-Interaction is organised by category. The welcome screen lists categories, and each category owns one shared interaction view: the input modes it offers (upload and freehand drawing here), the guidance shown to the user, and the frontend view that renders it. Selecting a category opens that view, where a model dropdown chooses the model to run. Models own their inference concerns — adapter, preprocessing, input dimensions, and result policy — so several models of the same kind reuse one category view without duplicating its interface.
+### 1.1 What this document decides
 
-The architecture should support gradual expansion with a small, understandable codebase. Milestones 1–3 are implemented, and the category-navigation refactor is implemented as recorded in Section 8.
+1. Where documentation lives after the reorganisation, and what each file owns.
+2. How a planning document moves from draft to approved to complete to archived.
+3. What `AGENTS.md` gains, so future sessions keep documents in step with the code.
+4. Which contradictions between the documents and the repository exist today, and
+   which milestone resolves each one.
+5. The milestone sequence, acceptance criteria, verification commands, and approval
+   points for the reorganisation.
 
-## 2. Technology and Existing Model
+### 1.2 What this document does not do
 
-| Item | Decision or current information |
-| --- | --- |
-| Desktop window | pywebview |
-| Frontend | HTML, CSS, JavaScript |
-| Backend and inference | Python, ONNX Runtime, NumPy |
-| Image processing | Pillow |
-| Training dataset | MNIST |
-| Training transform | `transforms.ToTensor()` only; no additional `Normalize` |
-| Model directory | `models/0-numbers/` under the project root |
-| ONNX filename | `model_0_numbers.onnx`, confirmed during integration |
-| Inference script | `model_0_numbers.py` |
-| Inference function | `model_0_numbers_predict(image)` |
-| Return value | `(prediction, confidence)`, where confidence is a softmax score between 0 and 1 |
-| Execution provider | `CPUExecutionProvider` |
+- It changes no application code, model resource, packaging file, website file,
+  `requirements.txt`, or `.gitignore`. The documentation edits it authorises are listed per
+  milestone in Section 9.
+- It does not create, edit, or validate a GitHub Actions workflow. It documents the
+  workflow that exists and leaves it unchanged (Q4).
+- It neither pushes nor publishes. Each milestone ends at an accepted local commit;
+  `git push`, Pages settings, releases, and deployment stay with the user.
+- It does not invent dates, versions, measurements, release notes, screenshots, or
+  announcements. Where a fact is unknown, Section 2.6 says so.
 
-The supplied training code uses linear layers `784 → 128 → 64 → 10`, ReLU after the first two layers, cross-entropy loss, Adam with a learning rate of 0.001, batch size 64, and five epochs.
+### 1.3 How to read it
 
-The existing inference function converts input to `float32`, reshapes it to `(1, 784)`, runs ONNX inference, computes softmax from logits, and returns the predicted digit and its score. It can continue accepting already preprocessed input without changing its return format.
+- Sections 2 and 3 are the evidence base: what exists today and what is wrong with it.
+- Sections 4 to 8 are the design: structure, ownership, lifecycle, agent policy.
+- Section 9 is the work, one milestone at a time, each with its own approval point.
+- Sections 10 to 13 cover verification, risks, boundaries, and how this file ends up
+  in the archive.
 
-The integrated inference script resolves `model_0_numbers.onnx` relative to its own directory:
+---
 
-```python
-MODEL_PATH = Path(__file__).resolve().parent / "model_0_numbers.onnx"
-```
+## 2. Verified current state
 
-The ONNX interface was confirmed during integration and is validated by the adapter whenever the model loads: a single input named `input` of type `tensor(float)` with shape `(1, 784)`, and a single output named `output` of type `tensor(float)` with shape `(1, 10)` logits. A mismatch produces the generic model-unavailable error instead of a recognition result.
+### 2.1 Repository and Git
 
-## 3. Confirmed Input Size for the First Model
-
-The `recogniser 0 (numbers)` model takes a **28 × 28** input, corresponding to 784 pixels. This dimension is a property of the model, recorded in its registration, not of the `numbers` category: categories describe interactions, while models describe their own inference input.
-
-Future models decide their input dimensions when they are integrated, together with their preprocessing. No dimension-configuration UI, per-category dimension field, or automatic tensor-shape detection is introduced now.
-
-The drawing canvas is displayed responsively at a larger size for comfortable drawing and scales with the available workspace. Its CSS display size and internal bitmap are independent of the final 28 × 28 model input; preprocessing always produces 28 × 28 grayscale values for this model.
-
-## 4. Screens and Navigation
-
-### 4.1 Welcome Screen
-
-- Show a welcome message and the application name `recogniser`.
-- Display available categories below the welcome message under the heading `Select a category`.
-- Initially list only `Numbers`, with a short description explaining that it recognises a single handwritten digit from 0 to 9.
-- Selecting a category opens its shared interaction view.
-- Generate the category list from shared registration data.
-- Show the list even when only one category is registered, and list only integrated categories.
-- Future categories can provide their own interaction views and input methods.
-
-### 4.2 Category and Model Naming and Selection
-
-The model display-name format is:
-
-```text
-recogniser <series> (<type>)
-```
-
-`series` is the user-assigned series number; `type` names the category the model belongs to. These placeholders are replaced in the actual name.
-
-| Purpose | Display name |
-| --- | --- |
-| Initial model | `recogniser 0 (numbers)` |
-| Future naming example | `recogniser 2 (animals)` |
-
-The animals example illustrates naming only; it is not an additional first-release model or placeholder entry.
-
-- Series numbers are assigned explicitly and are not recalculated from list order.
-- Network architectures such as MLP or CNN appear in descriptions rather than replacing the category label.
-- Label the welcome-screen category list `Select a category` and open the selected category's interaction view from that list.
-- Place a model dropdown in the category view's action row, immediately to the left of the recognition button. It lists the models registered for that category and selects `recogniser 0 (numbers)` initially.
-- Use the same registration data for the welcome category list, the model dropdown, titles, and descriptions.
-- Show the model dropdown even when only one model is registered.
-- List only integrated models.
-- Switching models inside a category preserves the current input, clears the previous result and any model-specific error message, and invalidates outstanding recognition requests so a pending result for the previous model cannot update the view.
-- Store display names, stable internal IDs, and resource paths separately. Display-name changes do not require renaming existing model files or directories.
-
-### 4.3 Numbers Category View
-
-- Show the category label, the category guidance, and navigation back to the category list labelled `Back to categories`.
-- Provide two input modes shared by the category: image upload and mouse drawing. Switching input modes does not require reselecting the model.
-- Show the selected model's instructions and an input area, then an action row with the model dropdown (Section 4.2) immediately to the left of the recognition action, followed by result/status messages.
-- Clear the previous result when the image changes, drawing changes, or input mode changes.
-- Preserve the current input when the model changes, so the same image or drawing can be recognised by another model in the category.
-
-### 4.4 Image Upload
-
-- Let the user select a local image and preview it.
-- After a valid selection, show the original image inside the upload area in place of the placeholder text. Use a responsive square preview of approximately 320 × 320 CSS pixels that scales images both up and down to fit without stretching or cropping. Apply pixelated rendering to low-resolution sources so enlarged digit pixels stay clear. Keep **Choose image** enabled below the preview, and keep the recognition action and result/status area below the upload controls.
-- A new valid selection replaces the preview and clears the previous prediction or error. An outstanding result for the replaced image must not update the new result area. Cancelling the file picker preserves the current image and result.
-- The preview shows the uploaded original, not the processed 28 × 28 model input. Do not add a separate processed-input preview panel.
-- Convert it to the selected model's input format through that model's adapter.
-- Inference runs when the user clicks the explicit recognition button; automatic recognition remains undecided.
-- Support a single digit in the first release. Page detection, multiple-digit segmentation, and general OCR are outside this scope.
-- PNG and JPEG uploads are supported up to 20 MB. Digit-region extraction and framing are confirmed in section 6.2.
-
-### 4.5 Mouse Drawing
-
-- Use a normal freehand canvas rather than a pixel-by-pixel grid.
-- Display it responsively as a square, large enough for comfortable mouse input and scaled with the workspace. Its display size is independent of the 28 × 28 model input.
-- Follow the resolved application theme:
-  - **Light:** white canvas background with black strokes.
-  - **Dark:** black canvas background with white strokes.
-  - **Follow system:** use the palette of the currently resolved light or dark theme.
-- Annotate each drawing submission with its explicit canvas polarity. The metadata describes the submitted pixels, not the current theme setting.
-- Switching themes while a drawing exists preserves its geometry and converts its background and stroke colours consistently with the newly resolved palette. Do not silently clear the drawing or change its interpretation. Update the polarity metadata to match the converted canvas.
-- Convert the drawing to the selected model's dark-background, bright-stroke representation before inference using the submitted polarity as defined in Section 6.
-- The canvas and its theme behaviour are shared by every model in the category; each model's adapter decides how the submitted drawing becomes its own input, including its dimensions.
-- Provide Clear and Recognise actions.
-- Reject an empty canvas with an appropriate prompt instead of interpreting its model score as a valid recognition result.
-
-### 4.6 Appearance and Settings
-
-- Default to light mode.
-- Provide Light, Dark, and Follow system options in settings.
-- Follow system uses the current system appearance when selected; it is not the default setting.
-- Theme changes affect presentation and drawing-canvas colours. They do not change a drawing's geometry or interpretation, and they do not affect thresholds or model behaviour.
-- Whether the preference persists across launches and where settings appear remain undecided.
-- Use a minimal visual style inspired by Codex's restrained desktop interface, without requiring a pixel-perfect recreation.
-- Use neutral colours, generous whitespace, clear typography, subtle borders, and lightweight buttons, with consistent spacing and corner radii.
-- Focus the welcome screen on the greeting and category selection; focus category views on model selection, input, mode selection, and recognition results.
-- Avoid large gradients, heavy shadows, decorative illustrations, promotional headings, and unnecessary animation.
-- Preserve layout and readability in dark mode through appropriate background, text, and border colours.
-
-## 5. Prediction and Confidence Rules
-
-The models in the `numbers` category use a confidence threshold of `0.90`, comparing the raw score before display rounding. The threshold belongs to the model's result policy rather than the category's interactions, so a future model may apply a different policy.
-
-| Condition | User-facing behaviour |
-| --- | --- |
-| `confidence >= 0.90` | Show the predicted digit |
-| `confidence < 0.90` | Show an unable-to-predict message suggesting another image or drawing |
-| Empty or invalid input | Show an input-specific prompt without proceeding with normal recognition |
-| Model loading or inference failure | Show an error distinct from a low-confidence result |
-
-Exactly 90% is accepted. Low-confidence results must not reveal a candidate digit. Whether the confidence percentage is displayed alongside accepted or rejected results remains undecided.
-
-The softmax score is a display and rejection heuristic, not a guaranteed probability of correctness. This threshold cannot reliably filter every non-digit image or incorrect prediction. The first release does not add confidence calibration or a separate unknown-input detection model.
-
-User-facing error messages should be understandable rather than raw Python tracebacks or internal file paths. Exact wording depends on the eventual interface language.
-
-## 6. Image Preprocessing
-
-Tools:
-
-- Pillow for image decoding, grayscale conversion, resizing, padding, and inversion.
-- NumPy for array conversion, data types, and pixel-value scaling.
-- HTML Canvas for drawing input, submitted to Python as image data for processing.
-
-Both input modes feed the selected model's final Python preprocessing path, which lives in that model's adapter. The frontend collects and presents input and sends the same payload regardless of the selected model; Python validates the category and model, then prepares the final model data.
-
-The supplied training and data-loading code confirms that the only training transform is `ToTensor()`. The training loop subsequently flattens the tensor without additional image normalisation.
-
-### 6.1 Drawing Input Polarity
-
-Drawing submissions include explicit `canvas_polarity` metadata alongside the submitted image. The value describes the polarity of the actual submitted pixels, not the current theme preference, a stored setting, or the system appearance.
-
-| `canvas_polarity` | Submitted drawing | Required preprocessing |
+| Item | Verified value | How it was verified |
 | --- | --- | --- |
-| `dark_on_light` | Dark strokes on a light background (Light-theme canvas) | Invert the grayscale image |
-| `light_on_dark` | Light strokes on a dark background (Dark-theme canvas) | Do not invert |
+| Repository root | `C:\Users\Simon\veratic\recogniser` | working directory |
+| Branch | `main`, tracking `origin/main` | `git status --porcelain -b`, `git branch -vv` |
+| Local HEAD | `909ab9c` - `feat(website): add content checker, favicon, noscript fallbacks, and first release record` | `git log --oneline -12` |
+| Remote | `origin` = `git@github.com:veratic-labs/recogniser-desktop.git` (fetch and push) | `git remote -v` |
+| Working tree | Clean at the time of the evidence pass: `git status --porcelain -b` printed only the branch line, with no modified, staged, or untracked paths. This plan file was written after that pass, so it was the only untracked path then; the M1 changes are recorded in Section 9 | `git status --porcelain --untracked-files=normal` |
+| Remote `main` | `36f3689` - `Update artifact upload path in static.yml`. The compare API reports exactly one file difference from `909ab9c`: `.github/workflows/static.yml` added (43 lines) | GitHub compare API `909ab9c...main` |
+| Local `.github/` | Absent from the checkout (`Test-Path .github` = `False`; no `.github/*` path is tracked) | `Test-Path`, `git ls-files` |
+| Local tracking ref | Stale: `origin/main` still resolves to `909ab9c`, so a plain `git status` does not report the one-commit gap | `git status` versus compare API |
 
-A drawing request therefore carries the submitted image together with this explicit field. The final bridge payload may add transport-specific fields later, but `canvas_polarity` must remain available to preprocessing.
+Consequence for this plan: the deployment workflow is **not** in the local working
+tree, yet the site is published. Deployment documentation written from the local
+checkout alone would describe a repository that does not exist. Section 9 makes a
+`git fetch` plus fast-forward pull an explicit precondition of M3, not an assumption.
 
-The two paths must ultimately produce the same kind of input: a 28 × 28 grayscale `float32` array in `[0, 1]` with a dark background and bright strokes.
+Ignored, generated, or temporary directories present locally: `venv/`, `build/`,
+`dist/`, `.tmp/` (which contains, among other things, an older copy of the website tree
+under `.tmp\m4\base\recogniser-desktop\`), and Python caches. `.gitignore` covers
+`__pycache__/`, `venv/`, `.venv/`, `.webview-data/`, `.tmp/`, `build/`, `dist/`, and
+editor files.
 
-- The frontend records `canvas_polarity` from the drawing canvas at submission and sends it with that drawing's image data.
-- Python preprocessing selects inversion from this metadata only. It must not infer inversion from the current application theme, the system appearance, or a theme preference that may have changed since the drawing was made.
-- If a theme switch recolours an existing drawing, the frontend converts the background and strokes together, preserves the drawing's geometry, and updates `canvas_polarity` to match the converted pixels. The drawing's meaning and final normalized model input remain unchanged.
-- A missing or invalid `canvas_polarity` on drawing input is invalid input. It must not be guessed from the current theme.
-- Uploaded-image polarity is estimated from the submitted pixels, using the median brightness of the outer border. A bright border means the image is inverted; a dark border leaves it unchanged. This detection never consults the application theme or `canvas_polarity`.
+**Synchronisation performed before M1 (4 December 2026).** The user authorised a
+fast-forward-only synchronisation, and it was completed before any M1 change: `git fetch
+origin`, then `git pull --ff-only origin main`. `HEAD` moved from `909ab9c` to `36f3689`,
+and the only incoming change was the addition of `.github/workflows/static.yml` (43
+lines), so `36f3689` is the baseline every milestone is measured against and M3 no longer
+needs a network operation. `REORGANISATION_PLAN.md` was untracked and absent from the
+remote tree, so the pull could not overwrite it. The workflow now in the checkout matches
+Section 2.4 exactly - `push` to `main` and `workflow_dispatch`; permissions `contents:
+read`, `pages: write`, `id-token: write`; concurrency group `pages` with
+`cancel-in-progress: false`; one `deploy` job using `actions/checkout@v4`,
+`actions/configure-pages@v5`, `actions/upload-pages-artifact@v3` with `path: './website'`,
+and `actions/deploy-pages@v5` - so Section 2.4 needs no correction. The rows above that
+describe a stale tracking ref and an absent `.github/` are kept as the inspection record.
 
-### 6.2 Final Input for the `numbers` Models
+### 2.2 Tracked documentation inventory
 
-Every model in the `numbers` category requires this final inference input:
+| File | Size | Role today | State |
+| --- | --- | --- | --- |
+| `AGENTS.md` | 7,178 B, 85 lines, 6 sections | Agent workflow policy: boundaries, Git, milestone approval, no push, implementation discipline, verification | Current in substance; two self-reference defects (Section 3) |
+| `PLAN.md` | 34,217 B, 457 lines, 10 sections | Product requirements, architecture, milestones 1-4, open product decisions | Substantively complete; header status line stale; forward-looking sections stale |
+| `PACKAGING_PLAN.md` | 66,863 B, 1,119 lines, 12 sections | Packaging track: design, stages 1-6 with evidence, completion criteria | Complete; Section 12 records that packaging is complete within its scope |
+| `WEBPLAN.md` | 100,450 B, 1,203 lines, 17 sections | Website requirements, content model, milestones M1-M6, deployment plan | Implemented except the parts Section 3 records as unmet or deviated from |
+| `README.md` | 24,096 B, 482 lines | Product summary, milestone narrative, requirements, install/launch/test, build pointer, current behaviour, project layout, extension guides, adapter and category-view contracts, limitations, manual UI checks | Authoritative in places (contracts, extension guides) and narrative in others (milestone history) |
+| `docs/BUILDING.md` | 10,117 B, 220 lines | Build prerequisites, build and installer commands, outputs, version and icon changes, bundle contents, troubleshooting | Accurate against `build.ps1`, the `.spec`, and the `.iss`; one cross-reference into `PACKAGING_PLAN.md` at line 215 |
+| `docs/INSTALL.md` | 5,641 B, 144 lines | End-user install, launch, data location, upgrade, uninstall, troubleshooting | Accurate except the checksum and filename claims (Section 3, P14) |
+| `website/README.md` | 31,539 B, 600 lines | Website structure, content schema, maintenance checklist, deployment | Holds the largest body of stale and duplicated content (Section 3) |
+| `LICENSE` | Apache License 2.0 | Licence | Unchanged by this plan |
+| `website/.nojekyll` | - | Disables Jekyll on Pages | Unchanged |
 
-| Property | Required value |
+There was no documentation index, no `docs/plans/` directory, and no
+`docs/ARCHITECTURE.md`, `docs/MODELS.md`, `docs/WEBSITE.md`, `docs/DEVELOPMENT.md`, or
+`docs/RELEASING.md`. `docs/` contained exactly two files. M1 created `docs/plans/` with its
+`README.md` and archived the three plans there (Section 9); the sizes and line counts above
+describe the files before their archive headers were added.
+
+### 2.3 Application, packaging, and website inventory (context, not work)
+
+- `backend/`: `__init__.py`, `api.py`, `diagnostics.py`, `main.py`, `model_registry.py`,
+  `paths.py`, `adapters/__init__.py`, `adapters/numbers.py`.
+- `frontend/`: `index.html`, `css/style.css`, `css/themes.css`,
+  `js/bridge.js`, `js/main.js`, `js/settings.js`, `categories/numbers.js`.
+- `models/0-numbers/`: `model_0_numbers.onnx`, `model_0_numbers.py`.
+- `tests/`: `__init__.py`, `test_registry_and_api.py`, `test_paths_and_diagnostics.py`.
+- `packaging/`: `build.ps1` (448 lines), `launcher.py`, `prepare_build.py` (163 lines),
+  `recogniser.spec`, `recogniser.iss`, `version.txt`, `assets/recogniser.ico`.
+- `website/`: seven pages (`index.html`, `404.html`, `models/index.html`,
+  `models/model.html`, `updates/index.html`, `updates/article.html`,
+  `download/index.html`), `assets/{css,js,images}`,
+  `data/{models,releases,updates}.json`, `tools/check_content.py` (38,555 B),
+  `.nojekyll`, `README.md`.
+- `packaging/version.txt` contains `1.0.0`. `build.ps1` names the installer
+  `recogniser-<version>-setup.exe`, i.e. `recogniser-1.0.0-setup.exe`, and writes a
+  `<setup>.sha256` file beside it.
+- `requirements.txt` pins `pywebview>=6.2,<7`, `numpy>=2.2,<3`,
+  `onnxruntime>=1.23,<2`, `Pillow>=12.3,<13`. PyInstaller is deliberately not listed;
+  `docs/BUILDING.md` documents installing it into `venv\` separately.
+
+### 2.4 Published artefacts and deployment state (verified externally)
+
+| Item | Verified value |
 | --- | --- |
-| Image size | 28 × 28 |
-| Channels | One grayscale channel |
-| Polarity | Dark background, bright digit strokes |
-| Data type | `float32` |
-| Pixel range | `[0, 1]` |
-| Mean/std normalisation | None |
-| Shape passed to ONNX | `(1, 784)`, produced by the existing inference function |
+| Site | `https://veratic-labs.github.io/recogniser-desktop/` serves the website. `download/` returned the real page, including its `noscript` fallback and no version number |
+| Deployment mechanism | `.github/workflows/static.yml` on remote `main` (`36f3689`): `push` to `main` and `workflow_dispatch`; permissions `contents: read`, `pages: write`, `id-token: write`; `concurrency` group `pages`, `cancel-in-progress: false`; one `deploy` job in the `github-pages` environment with `actions/checkout@v4`, `actions/configure-pages@v5`, `actions/upload-pages-artifact@v3` with `path: './website'`, `actions/deploy-pages@v5` |
+| Development-only files | Both are published. `.../README.md` returned the maintenance README as `text/markdown` (30,939 B), and `.../tools/check_content.py` returned the checker source as `application/octet-stream` (38,555 B, identical to the committed size) |
+| Release | Tag `v1.0`, name `Recogniser Desktop v1.0`, published `2026-11-26T13:14:33Z`, body `Original release.` |
+| Release asset | One asset only: `recogniser-1.0-setup.exe`, 29,466,412 B (about 28.1 MB), digest `sha256:dddda0833dcaf96625648eb036de3fc1f4f540e4e655e18d77b35198a298715f`. No `.sha256` asset is attached |
+| `website/data/releases.json` | One record: version `1.0.0`, date `2026-11-26`, `installer` = `.../download/v1.0/recogniser-1.0-setup.exe`, `installerSize` `28.1 MB`, the same `sha256` value as the GitHub asset digest, `sha256Url: null`, `notesSlug: null`, `current: true` |
+| `website/data/models.json` | One record, `numbers-0`, with `published` and `updated` both `null`, empty `evaluation`, and a non-ASCII multiplication sign in `inputSize` |
+| `website/data/updates.json` | `[]` - empty |
 
-Processing sequence:
+The `sha256` in `releases.json` matches the digest GitHub reports for the published
+asset, so it is a real, verifiable value. It is the only published checksum, and there
+is no checksum file to link to.
 
-1. Decode the image and composite transparent regions onto an explicit background. A drawing is submitted with an opaque canvas background.
-2. Convert to grayscale.
-3. For drawing input, establish the required dark-background, bright-stroke polarity from `canvas_polarity`: invert `dark_on_light`; leave `light_on_dark` unchanged. Do not use the current theme to select this branch. Uploaded images use their separate policy and never use `canvas_polarity`.
-4. Produce a 28 × 28 image: crop to the digit's ink bounding box, preserve the aspect ratio, scale the longest side to 20 pixels, and place the result on a 28 × 28 black canvas with its centre of mass at the canvas centre. Subpixel placement avoids geometry shifts that change predictions for narrow digits.
-5. Convert Pillow's 0–255 grayscale values to `float32` and divide by 255 once. Data already in `[0, 1]` must not be scaled again.
-6. Pass the resulting 28 × 28 array to the existing inference function, which performs flattening.
+### 2.5 Functional baseline recorded today
 
-`np.asarray(..., dtype=np.float32)` alone does not divide by 255. Scaling belongs in the preprocessing layer and must occur exactly once.
+| Check | Command | Result |
+| --- | --- | --- |
+| Backend tests | `.\venv\Scripts\python.exe -m unittest discover -s tests -v` | `Ran 36 tests in 0.058s`, `OK`, exit 0 |
+| Website content checker | `.\venv\Scripts\python.exe website\tools\check_content.py` | `checked 1 model record(s), 0 update record(s), 1 release record(s), 7 page(s)`, `no findings`, exit 0 |
 
-Training preprocessing is confirmed from the supplied source, and the ONNX interface is validated by the adapter when the model loads (Section 2).
+Both are read-only with respect to tracked files. The test run wrote into the ignored
+`.tmp\` tree (a scratch log and `.tmp\path-tests\`) and Python caches; no tracked file
+changed. The scratch log created for this planning session was removed afterwards, so the
+only remaining evidence of it is this sentence.
 
-## 7. Lightweight Architecture
+These two commands are the regression baseline the reorganisation must not disturb: it
+touches only Markdown, so both must keep passing unchanged at every milestone.
 
-### 7.1 Responsibilities
+### 2.6 Facts this plan does not know
 
-| Component | Responsibility |
-| --- | --- |
-| Desktop entry point | Create the window, bind the Python API, and load the frontend |
-| Shared navigation | Welcome screen, category selection, category views, model dropdown, and return navigation |
-| Category registry | Category ID, label, description, guidance, input modes, shared frontend view, and the models registered for that category |
-| Model registration | Stable ID, category ID, series number, display name, description, instructions, input label, adapter, and resource directory |
-| Python API bridge | Validate category, model, and mode requests, dispatch to the selected model's adapter, and return serialisable results |
-| Model adapter | Preprocess input, implement the model's input dimensions, call the existing inference function, and apply model-specific result rules |
-| Category view | Present the category's input modes, the model dropdown, and the selected model's results |
+- Whether the deployed Pages artifact was built from `36f3689` or an earlier commit.
+  The served README is 600 bytes smaller than the committed one, which is consistent
+  with a lagged deployment or with transfer normalisation; it is not evidence either
+  way. M3 records the deployed state as observed and never asserts its commit.
+- Whether development-only files should actually be excluded from publication
+  (Section 11, Q4). Fixing that means editing `.github/workflows/static.yml`, which is
+  outside a documentation reorganisation.
+- Model evaluation results. `evaluation` is empty and stays empty; no metric may be
+  written anywhere by this plan.
+- Windows 10 compatibility. Only Windows 11 x64 has been tested; every platform
+  statement keeps the existing tested / documented-target distinction.
+- Whether a release-notes article should exist for `v1.0`. `notesSlug` is `null`; this
+  plan does not create one.
 
-Communication mechanism: the pywebview JavaScript–Python bridge, used by the first release. No additional FastAPI/Flask server or frontend framework is used.
+---
 
-### 7.2 Project Structure
+## 3. Problems and contradictions
 
-The project root contains `frontend/`, `backend/`, and `models/`. Shared backend code belongs in `backend/`; model resources and original inference scripts remain in `models/`.
+Each row is a defect found in the current documentation, with the evidence that makes
+it a defect, the milestone that resolves it, and what "resolved" means. Rows marked
+*report-only* are recorded here but not fixed by this reorganisation, because fixing
+them changes code, configuration, or product claims rather than documents.
 
-Initial project contents:
+A row that writes `PLAN.md` without a path means the historical product plan as it stood at
+inspection: M1 archived it as `docs/plans/archive/001-initial-development.md`. Its header
+there records the stale statements (P1, P3, P4, P5) rather than rewriting the plan, and the
+rows below stay as the record of what was wrong and why it mattered.
+
+| ID | Problem | Evidence | Milestone |
+| --- | --- | --- | --- |
+| P1 | `PLAN.md` still calls itself a requirements draft and points at a document that does not exist | Line 3: "Status: requirements draft v0.8 ... Agent workflow instructions will be maintained separately in `AGENT.md`". The file is `AGENTS.md`. Line 457 repeats it: "left for the separate `AGENT.md` document" | M1 |
+| P2 | `AGENTS.md` misnames itself | Line 5: `the directory containing this "AGENT.md" and "PLAN.md"`. No `AGENT.md` exists anywhere in the repository | M1 (text) and M4 (policy) |
+| P3 | `PLAN.md` understates the test suite | Lines 408 and 411 say the suite "passed all 13 checks"; the suite runs 36 tests today (Section 2.5). `WEBPLAN.md` line 224 already records the discrepancy: "`PLAN.md` §8 records 13 checks ... The suite now runs 36 checks" | M1 |
+| P4 | `PLAN.md` Section 9 lists installer packaging as outside the first release, while it shipped | `PACKAGING_PLAN.md` was the authorised separate track and `docs/BUILDING.md`/`docs/INSTALL.md` describe the shipped installer. The statement is historically correct but reads as current | M1 |
+| P5 | `PLAN.md` Section 7.2 describes a project structure the repository has outgrown | The proposed tree (lines 250-277) and its path table (lines 281-293) list only `PLAN.md`, `requirements.txt`, `backend/`, `frontend/`, and `models/`, so they omit `tests/`, `packaging/`, `docs/`, `website/`, and `LICENSE`. Line 246 calls the frontend category rename "pending" and line 279 places it "during the category-navigation refactor in Section 8", though the refactor is complete and `frontend/categories/numbers.js` exists | M1 |
+| P6 | `README.md` carries milestone history that is not needed for a reader who wants to run the application | Lines 10-13 narrate Milestones 1-4 and the refactor; the same history lives in `PLAN.md` Section 8 | M2 |
+| P7 | `README.md` project layout omits whole directories | The layout block lists `docs/`, `AGENTS.md`, `PLAN.md`, `PACKAGING_PLAN.md`, `README.md`, `requirements.txt` but no `website/`, no `docs/plans/`, no `.github/` | M2 |
+| P8 | The project `README.md` never links the live website | No `github.io` string appears in `README.md`; `WEBPLAN.md` line 50 and its decision table line 350 (item 38) require exactly one link from the project `README.md` once the site is published, and the site is published (Section 2.4) | M3 |
+| P9 | `website/README.md` says publishing is not configured | "Publishing is not configured yet. A later milestone adds the GitHub Actions workflow" - the workflow is committed on remote `main` and the site is served | M3 |
+| P10 | `website/README.md` says the maintenance README and `tools/` are never published, and they are | "Development-only ... (never published)" and "the development-only files are excluded: this `README.md` and `tools/`" - both are served publicly (Section 2.4). `check_content.py` even describes itself as "Development-only tool" | M3 (text) plus report-only Q4 (configuration) |
+| P11 | The deployed workflow does not match the confirmed deployment plan | `WEBPLAN.md` Section 12.2 (line 1107) specifies a staging step `rsync -a --exclude 'tools/' --exclude 'README.md' website/ _site/` and says the artifact is `_site/`, not `website/`; its M6 stage 1 acceptance criteria (line 1013) require the staged tree to contain no `tools/` and no `README.md`. The committed workflow is `.github/workflows/static.yml` and uploads `path: './website'` unchanged | M3 (document the actual) plus report-only Q4 |
+| P12 | Two documents own the website content model | `website/README.md` (31,539 B) restates the schema, maintenance and deployment that `WEBPLAN.md` Section 9 also defines, so the same rule exists twice and drifts | M3 |
+| P13 | A website milestone deliverable is unmet | `WEBPLAN.md` M3 requires `data/updates.json` "with at least the first real update article"; the file is `[]`. Rendering and empty-state behaviour do work, so this is an unmet content deliverable, not a broken page | report-only; recorded in `003-website.md` |
+| P14 | `docs/INSTALL.md` promises a checksum file that was never published, and names a file that does not exist | "Each installer is distributed with a `.sha256` file next to it", example hashes `.\recogniser-1.0.0-setup.exe`, and "must equal the contents of `recogniser-1.0.0-setup.exe.sha256`". The `v1.0` release attaches one asset, `recogniser-1.0-setup.exe`, and no `.sha256` file | M3 |
+| P15 | Model facts are recorded in three places | The 28 x 28 input, ink crop, polarity handling and the `0.90` threshold appear in `README.md` ("Model-owned input and result policies" and "Current behaviour"), in `PLAN.md` Sections 3, 5 and 6, and in `website/data/models.json` (`inputSize`, `resultPolicy`); the code that actually decides them is `backend/adapters/numbers.py` | M2 and M3 |
+| P16 | Planning documents have no lifecycle and no archive | Three complete plans sit at the root beside `AGENTS.md`, `README.md` and `LICENSE`; `AGENTS.md` has no rule for a plan's status, completion, or retirement, so nothing tells a future session which plan is active | M1 and M4 |
+| P17 | The site is live but no document records how it is published | `WEBPLAN.md` Section 12 is a plan, `website/README.md` says publishing is not configured, and no document names `.github/workflows/static.yml`, its permissions, its `./website` artifact, or the Pages source setting | M3 |
+| P18 | Documentation navigation is ad hoc | There is no index; `README.md` links two documents, `docs/*` link each other and `README.md`, `docs/BUILDING.md` links `PACKAGING_PLAN.md`, and `WEBSITE`-level knowledge is reachable only through `website/README.md` | M4 |
+| P19 | Local documentation work would be written against a checkout that is one commit behind | Section 2.1: `.github/` is absent locally and remote `main` is `36f3689` | Resolved before M1 by the fast-forward synchronisation recorded in Section 2.1 |
+| P20 | The installer's published filename differs from the filename the current tooling produces | `build.ps1` produces `recogniser-1.0.0-setup.exe`; the release attaches `recogniser-1.0-setup.exe` under tag `v1.0`, while `releases.json` records version `1.0.0` | M3 (document the difference); the naming decision itself is Q6 |
+
+Two properties of these rows matter for the milestone plan:
+
+- None of P1-P20 can be fixed by moving files. P1-P7, P9, P10, P12, P14 and P15 are text
+  corrections; P8, P11, P17 and P18 are missing documentation; P13 is a missing content
+  entry; P16 needs a policy; P19 is a precondition on the checkout; P20 is a naming
+  mismatch that only a decision can settle.
+- P10, P11, P13, P19 and P20 have a code, configuration, product, or repository-state
+  dimension that a documentation change must not silently resolve. They are recorded,
+  and the documentation states what is true today.
+
+---
+
+## 4. Target documentation structure
+
+### 4.1 Tree
 
 ```text
 recogniser/
-  PLAN.md
-  models/
-    0-numbers/
-      model_0_numbers.onnx
-      model_0_numbers.py
+  README.md                        Entry point: what it is, how to run it, where to go next
+  AGENTS.md                        Agent workflow policy (unchanged in purpose, extended in M4)
+  LICENSE
+  PLAN.md                          The one active plan; present only while a substantial task is under way
+  docs/
+    ARCHITECTURE.md                Components, boundaries, and the contracts between them
+    MODELS.md                      Model integration: registry, adapters, preprocessing, result policy
+    DEVELOPMENT.md                 Source environment, running, tests, diagnostics, temporary files
+    BUILDING.md                    Bundle and installer build (kept, unchanged in purpose)
+    INSTALL.md                     End-user install, upgrade, uninstall (kept, corrected)
+    RELEASING.md                   Version bump to published release, including the site update
+    WEBSITE.md                     The authoritative website document
+    plans/
+      README.md                    How plans work here: states, naming, archive rules
+      archive/
+        001-initial-development.md
+        002-packaging.md
+        003-website.md
+        004-documentation-reorganisation.md
+  website/
+    README.md                      Reduced to: preview command, content-check command, link to docs/WEBSITE.md
+    ...                            (pages, assets, data, tools - unchanged by this plan)
 ```
 
-`PLAN.md` is a Markdown file, while `models/` is a directory. Frontend and backend files were added as implementation progressed; the structure below shows the target layout, including the pending frontend category rename.
+### 4.2 Why `docs/plans/archive/` and not `docs/archive/`
 
-Proposed implementation structure:
+- Completed planning documents are history, and history needs one obvious home. Putting
+  them under `docs/plans/archive/` keeps "how this project is planned" and "what was
+  planned" adjacent, and leaves room for `docs/plans/` to hold a current plan without
+  inventing a second convention later.
+- An archive file keeps its number and slug so links survive: `docs/plans/archive/002-packaging.md`
+  is unambiguous forever, while `PACKAGING_PLAN.md` could be re-created at the root by a
+  future project without anyone noticing the collision.
+- The three numbers encode order, so a reader can follow the project's own narrative:
+  001 application, 002 packaging, 003 website, 004 documentation.
+
+### 4.3 Naming and formatting rules
+
+| Rule | Detail |
+| --- | --- |
+| Standing documents | Upper-case name, `.md`, in `docs/`; never numbered, never dated |
+| Plans | `PLAN.md` at the repository root while active, one at a time; `docs/plans/archive/<NNN>-<slug>.md` once archived |
+| Numbering | Three digits, strictly increasing, never reused, never renumbered |
+| Slugs | Lower-case, hyphenated, ASCII, derived from the plan's subject |
+| Headings | One `#` heading per file, matching the file's subject; no heading numbering except in archived plans, which keep their original numbering |
+| Status block | Every plan starts with a status line and, once archived, a completed block (Section 7.3) |
+| Links | Relative paths only, resolved from the file's own directory |
+| Encoding | UTF-8; the existing documents already use non-ASCII characters such as the multiplication sign and en dashes, so a change of encoding is a defect, not a preference |
+
+### 4.4 What does not move
+
+- `LICENSE`, `requirements.txt`, `.gitignore`, `.github/` stay at the root.
+- `website/README.md` stays in `website/`, because `WEBPLAN.md` Section 1 confirms its
+  location and readers look for it there. It is reduced, not moved.
+- No application, packaging, model, test, or website file is moved, renamed, or
+  retyped. The reorganisation is a documentation change.
+- The archived plans are not edited beyond the status block, the supersession note, and
+  link repairs (Section 7.4).
+
+### 4.5 Document sizes the plan targets (budgets, not quotas)
+
+| Document | Target | Reason |
+| --- | --- | --- |
+| `README.md` | 150-230 lines | An entry point that stays readable, with the upper bound set by the two contract sections it may keep |
+| `docs/ARCHITECTURE.md` | 150-250 lines | Contracts that change rarely |
+| `docs/MODELS.md` | 150-250 lines | The extension procedure plus the per-model record rules |
+| `docs/DEVELOPMENT.md` | 120-200 lines | Environment, commands, diagnostics |
+| `docs/RELEASING.md` | 100-180 lines | One ordered checklist with verification per step |
+| `docs/WEBSITE.md` | 250-400 lines | Absorbs the schema and the maintenance checklist, the only place they live |
+| `website/README.md` | 20-40 lines | Preview, check, link |
+| `docs/plans/README.md` | 40-80 lines | The lifecycle, short enough to be read |
+
+A document that grows past its budget is a signal that it owns a fact belonging
+somewhere else; Section 6 says where.
+
+---
+
+## 5. Document ownership
+
+Every fact has exactly one authoritative home. Other documents may mention a fact in
+one sentence, but the definition, the numbers, and the procedure live in the owner and
+are linked, not copied.
+
+| Topic | Authoritative owner | Consumers that link to it | Must not restate it |
+| --- | --- | --- | --- |
+| What the application is, who it is for, what it does not do | `README.md` (one paragraph) | `website/index.html`, `docs/*` | `docs/ARCHITECTURE.md` |
+| Current feature set and limitations | `README.md` | `docs/INSTALL.md`, website model page | archived `001` |
+| Component boundaries, data flow, API and bridge contracts | `docs/ARCHITECTURE.md` | `docs/MODELS.md`, `docs/DEVELOPMENT.md`, `README.md` | `website/README.md` |
+| Model registry format, adapter contract, preprocessing, result policy | `docs/MODELS.md` | `docs/ARCHITECTURE.md`, website `models.json` descriptions | `README.md` (keeps only the extension example it already has) |
+| Model records published on the site | `website/data/models.json` | `docs/WEBSITE.md` documents the schema | any Markdown restating an individual record's values |
+| Source environment, run commands, tests, diagnostics, temporary files | `docs/DEVELOPMENT.md` | `README.md` quick start, `AGENTS.md` verification | `docs/BUILDING.md` |
+| Bundle and installer build | `docs/BUILDING.md` | `README.md`, `docs/RELEASING.md` | `docs/DEVELOPMENT.md` |
+| End-user install, upgrade, uninstall, data location | `docs/INSTALL.md` | `README.md`, `website/download/` | `docs/BUILDING.md` |
+| Version source, release checklist, tag and asset naming, publishing order | `docs/RELEASING.md` | `docs/BUILDING.md`, `docs/WEBSITE.md` | `README.md` |
+| Website structure, content schema, maintenance checklist, deployment, published URLs | `docs/WEBSITE.md` | `website/README.md`, `README.md`, `docs/RELEASING.md` | `docs/ARCHITECTURE.md` |
+| Agent workflow, boundaries, milestone approval, commit policy | `AGENTS.md` | `docs/plans/README.md` | `README.md` |
+| Plan lifecycle, states, numbering, archive rules | `docs/plans/README.md` | `AGENTS.md` | every plan's own body |
+| History and rationale for decisions already taken | the archived plan that made them | `docs/*` when context helps | standing documents |
+
+Three consequences worth stating plainly:
+
+1. `README.md` keeps its two contract sections ("Adapter contract", "Category view
+   contract") because they are what an extender needs first, and `docs/MODELS.md` and
+   `docs/ARCHITECTURE.md` link back to them rather than re-deriving them. Its
+   "Model-owned input and result policies" section, which states the 28 x 28 input and the
+   `0.90` threshold, moves to `docs/MODELS.md` (P15, Appendix A). M2 decides whether each
+   section stays whole or shrinks to a link; it must not create a third copy.
+2. `website/README.md` stops owning anything. It keeps two commands and a link.
+3. `docs/BUILDING.md` and `docs/INSTALL.md` are not rewritten. They are corrected where
+   Section 3 proves them wrong and otherwise left alone, because rewriting accurate
+   documents is churn with a real regression risk.
+
+---
+
+## 6. Rules for keeping documents authoritative
+
+These rules are proposed as `AGENTS.md` text in M4; they are listed here so the
+milestones can be judged against them.
+
+| ID | Rule | Why |
+| --- | --- | --- |
+| R1 | One fact, one home. If a document needs a fact owned elsewhere, link to it and, at most, summarise it in a single sentence. | Section 3 is mostly duplication drift (P12, P15, P9, P10) |
+| R2 | Documentation describes the repository as it is, and says which artefact a statement refers to when the two can differ ("the `v1.0` release attaches ...", "the current `build.ps1` produces ..."). | P20 and P14 exist because released and current behaviour differ |
+| R3 | Never write a number, date, version, checksum, size, or measurement that was not read from a file, a command, or an API during the same session. If it was not read, say that it is unknown. | Fabrication risk in a project with real users and a published installer |
+| R4 | No evaluation results, accuracy figures, or model-quality claims anywhere unless `website/data/models.json` holds them. | `evaluation` is empty by design |
+| R5 | Archived plans are frozen. Only the status block, the supersession line, and broken relative links may change. Corrections go in the current document with a note. | An archive edited to look right stops being evidence |
+| R6 | A milestone that changes behaviour updates the owning document in the same milestone. Documentation debt is not deferred to "the docs milestone". | There is no later docs milestone after M5 |
+| R7 | New page, new field, new script, new workflow, or new release step means the owning document is updated before the milestone is reported. | P8, P11 and P17 all arose this way |
+| R8 | Do not create a document to hold one paragraph. Add to the owner; split only when an owner passes its budget (Section 4.5). | Prevents a third copy of the schema |
+| R9 | Commands in documentation are exact and runnable from the repository root, including the interpreter path (`.\venv\Scripts\python.exe ...`). | The project uses a project-local `venv`; bare `python` is wrong here |
+| R10 | No screenshots, no image assets, and no visual claims in documentation unless the user supplies the image. | Matches the agent policy in `AGENTS.md` Section 6 |
+| R11 | Every document ends with a "see also" line pointing at its neighbours, so no page is a dead end. | P18 |
+| R12 | Absolute URLs to this repository are allowed only for `https://veratic-labs.github.io/recogniser-desktop/` and GitHub release URLs. Everything else is a relative path. | Relative links keep working across branches and archives |
+
+---
+
+## 7. Plan lifecycle
+
+### 7.1 States
+
+| State | Location | Marker | Who moves it |
+| --- | --- | --- | --- |
+| Draft | root `PLAN.md` | `Status: draft vX.Y - awaiting approval` | Author |
+| Approved | same file | `Status: approved vX.Y (<date>)` plus the approved milestone list | User approval, recorded by the agent |
+| In progress | same file | `Status: in progress - milestone M<n>` | Agent, when the milestone starts |
+| Complete | same file | `Status: complete (<date>)` plus an outcome record | Agent at closeout, pending user acceptance |
+| Archived | `docs/plans/archive/<NNN>-<slug>.md` | Status block plus `Superseded by:` / `Supersedes:` lines | Agent, in the milestone the user approves for it |
+
+No document is deleted to retire it. `git mv` preserves history; a delete plus a new file
+loses the blame trail and is forbidden.
+
+### 7.2 What a plan must contain
+
+1. A status block: state, version, date of last evidence, and the milestone list.
+2. The evidence it relies on, and how each fact was verified.
+3. The milestone sequence, with per-milestone acceptance criteria and verification.
+4. A scope boundary section: what the plan does not touch.
+5. An outcome record, filled in at completion: what shipped, what was deferred, what was
+   decided differently from the plan, and where the evidence lives.
+
+### 7.3 Archive procedure
+
+1. Confirm the plan's status is `complete` and the user has accepted the final milestone.
+2. `git mv PLAN.md docs/plans/archive/<NNN>-<slug>.md` so Git records a rename.
+3. Prepend the archived header:
+   - one line stating that the document is a historical record and is not maintained;
+   - the completion date;
+   - `Superseded by:` the standing document(s) that now own its facts;
+   - `Supersedes:` where relevant.
+4. Repair relative links the move broke, and only those. A link from an archived plan to
+   `docs/BUILDING.md` becomes `../../BUILDING.md`.
+5. Update every pointer to the old path: `README.md`, `AGENTS.md`, `docs/*`,
+   `docs/plans/README.md`, and this plan's own references.
+6. Record the move in `docs/plans/README.md` if that file keeps an index.
+7. Verify: no tracked file still refers to the old path, the archive file renders, and
+   both baseline checks still pass.
+
+### 7.4 What an archived plan may still contain
+
+Everything, including outdated statements, as long as the header says it is historical.
+An archived plan is evidence of what was decided, not a description of the system. Where
+an archived statement contradicts current behaviour, the current document wins and the
+archive stays as written; if that would confuse a reader, the current document notes "the
+original plan proposed X; the implementation uses Y" and links the archive.
+
+### 7.5 Archive mapping for the three existing plans
+
+| Today | After M1 | Status at inspection |
+| --- | --- | --- |
+| `PLAN.md` | `docs/plans/archive/001-initial-development.md` | Substantively complete: Section 8 closes out Milestones 1-4 and the category-navigation refactor, and three later tracks build on it. Keeping it active would imply the project is mid-milestone when it is not. Q1 and Q2 confirmed; archived in M1 |
+| `PACKAGING_PLAN.md` | `docs/plans/archive/002-packaging.md` | Complete: Section 12 records completion criteria met, stages 1-6 with evidence, and the outstanding items as explicitly out of scope |
+| `WEBPLAN.md` | `docs/plans/archive/003-website.md` | Implemented, with the recorded exceptions P10, P11 and P13. Archiving must not imply they are fixed: the archived header says so, and `docs/WEBSITE.md` states the deployed reality |
+
+---
+
+## 8. Proposed `AGENTS.md` changes
+
+Nothing here is applied. This is the change list for M4, described precisely enough that
+the M4 diff can be reviewed against it.
+
+| # | Section today | Change | Reason |
+| --- | --- | --- | --- |
+| A1 | Scope, line 5 | `"AGENT.md"` becomes `"AGENTS.md"` | P2: the file it names does not exist |
+| A2 | Scope | Add a short paragraph naming the documentation owners (`docs/*`, `docs/plans/`, `AGENTS.md`) and stating that documentation is inside the milestone boundary, not outside it | R6, R7 |
+| A3 | Scope | State that a plan's status line must be current before work starts, and that a session may not work from a `draft` plan without explicit approval | Section 7.1 |
+| A4 | Git Version Control | Add: plan archival uses `git mv` and is reported as a rename in the milestone report | Section 7.3 |
+| A5 | Milestone review and commit approval | Add one line to the required report contents: "documents created, changed, or moved in this milestone" | Reports currently describe code only, which is how P8/P10/P17 accumulated |
+| A6 | Milestone review | Add: archiving a plan, or changing `AGENTS.md` itself, requires its own explicit approval and cannot ride along with a code milestone | Archive is irreversible in spirit if it is wrong |
+| A7 | Implementation Discipline | Add: one fact, one home; link instead of copy; update the owner in the same milestone (R1, R6) | Section 5 |
+| A8 | Implementation Discipline | Add: never invent numbers, dates, versions, or measurements; read them or write "unknown" (R3, R4) | Section 2.6 |
+| A9 | Verification | Replace the generic verification advice with the exact commands this project uses: `.\venv\Scripts\python.exe -m unittest discover -s tests -v` and `.\venv\Scripts\python.exe website\tools\check_content.py`, plus the note that both are read-only | R9; today's wording is generic and the interpreter path matters |
+| A10 | Verification | Add a documentation check to the pre-report checklist: links resolve, no reference to a moved path, no restatement of an owned fact | P18 |
+| A11 | Verification and UI review | Add: a documentation change does not require a UI check, and must not claim one; a documentation change must state which commands were run instead | The current section assumes an interface change |
+| A12 | New section: Documentation and plan lifecycle | A compact version of Sections 4-7: the owner table, R1-R12, the five plan states, the archive procedure, and where `docs/plans/README.md` holds the long form | Keeps policy in one place without duplicating it in full |
+
+Constraint on A12: it must summarise and point at `docs/plans/README.md` and
+`docs/WEBSITE.md` for detail, not copy their tables. `AGENTS.md` is already 7,178 B and
+should stay under about 12 KB.
+
+---
+
+## 9. Milestones
+
+Five milestones, sequential, each ending in a report and an approval gate. No milestone
+starts before the previous one is accepted, per `AGENTS.md` Section 3. Each milestone is
+one commit.
+
+### M1 - Plan archive and lifecycle scaffolding
+
+**Objective.** Give the three completed plans a permanent, numbered home, promote this plan
+to the single active `PLAN.md`, and establish the lifecycle convention that later
+milestones rely on.
+
+**Preconditions.** User approval of this plan, including answers to Q1-Q7 (Section 11.3),
+and the repository synchronisation recorded in Section 2.1. That synchronisation is
+performed before the first M1 change, not deferred to M3.
+
+**Deliverables.**
+
+| Action | Path |
+| --- | --- |
+| Create | `docs/plans/` and `docs/plans/archive/` |
+| Create | `docs/plans/README.md` - the lifecycle, naming, state table, archive procedure (Sections 4.3 and 7, in full) |
+| Move (`git mv`) | `PLAN.md` -> `docs/plans/archive/001-initial-development.md` |
+| Move (`git mv`) | `PACKAGING_PLAN.md` -> `docs/plans/archive/002-packaging.md` |
+| Move (`git mv`) | `WEBPLAN.md` -> `docs/plans/archive/003-website.md` |
+| Move (rename) | `REORGANISATION_PLAN.md` -> `PLAN.md`, once the historical plan has vacated the name |
+| Edit (archive header only) | the three moved files: historical-record line, plan number, archival and completion dates, `Superseded by:` lines |
+| Edit | `README.md`: the three root-plan lines in the project layout become `docs/plans/`, and `PLAN.md` is described as the one active plan |
+| Edit | `AGENTS.md`: Section 1's `"AGENT.md"` -> `"AGENTS.md"`, plus one sentence pointing at the archive and at `docs/plans/README.md`; the rest of the policy change is M4 |
+| Edit | `docs/BUILDING.md`: its `PACKAGING_PLAN.md` reference becomes a relative link into the archive |
+
+This plan takes the root name in M1, immediately after 001 vacates it, because Q5 confirms
+that the active plan lives at the repository root as `PLAN.md` and that no second active
+plan exists. The move is a rename of an untracked file rather than a `git mv`, because
+`REORGANISATION_PLAN.md` was never committed, so there is no history to preserve. Section 13
+covers its own archival as 004.
+
+**Acceptance criteria.**
+
+1. `docs/plans/README.md` exists and states the five plan states, the naming rule, and
+   the archive procedure, and names 001-004 as its first entries.
+2. The three archived files are tracked renames (`git status` shows `renamed:`), not
+   add/delete pairs.
+3. Each archived file begins with a status block that gives its plan number, says it is a
+   historical record, states when it completed, and names what now owns its content.
+1. `docs/plans/README.md` exists and states the five plan states, the naming rule, and
+   the archive procedure, and names 001-004 as its first entries.
+2. The three archived files are tracked renames (`git status` shows `renamed:`), not
+   add/delete pairs.
+3. Each archived file begins with a status block that gives its plan number, says it is a
+   historical record, states when it completed, and names what now owns its content.
+4. No tracked file contains the strings `PACKAGING_PLAN.md` or `WEBPLAN.md` as a link
+   target, and every `PLAN.md` reference either means this active plan or points into
+   `docs/plans/`. Mentions of the old names inside archived prose and inside application
+   or website source are not link targets and are left alone.
+5. `git ls-files` shows no `PACKAGING_PLAN.md`, `WEBPLAN.md`, or historical plan at the
+   root under any name. The root `PLAN.md` is this active plan.
+6. Both baseline checks pass with unchanged results: 36 unit tests pass and the content
+   checker reports no findings.
+7. The archived files are otherwise byte-identical apart from the header block. Where an
+   archived statement is now wrong (P1, P3), the header records it and the archived body is
+   not rewritten, not even `README.md`'s history.
+8. No application source, model resource, website file, packaging file, or workflow is
+   modified; `git status` lists documentation paths only.
+
+**Verification.**
+
+```powershell
+git status --porcelain
+git ls-files docs/plans
+Select-String -Path README.md,AGENTS.md,docs\*.md,docs\plans\*.md,website\*.md -Pattern 'PLAN\.md|PACKAGING_PLAN|WEBPLAN'
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe website\tools\check_content.py
+```
+
+**Exclusions.** No new explanatory documents (that is M2). No `AGENTS.md` policy section
+beyond the reference corrections. No change to archive content beyond the header blocks. No
+commit until the user accepts this milestone.
+
+**Risk if skipped or done badly.** Every later milestone refers to the archive, so a
+wrong mapping here is a wrong mapping they all inherit.
+
+### M2 - Application documentation and the `README.md` entry point
+
+**Objective.** Split the application knowledge that `README.md` currently carries into
+three owners, and reduce `README.md` to an entry point.
+
+**Preconditions.** M1 accepted. A `git fetch` and fast-forward of `main` is *not* needed
+for M2, because nothing here depends on the deployment workflow.
+
+**Deliverables.** Each new document is assembled from existing verified material, not
+invented.
+
+| Action | Path | Content source |
+| --- | --- | --- |
+| Create | `docs/ARCHITECTURE.md` | `README.md`'s adapter and category-view contracts, the backend module descriptions, the bridge protocol in `frontend/js/bridge.js`, `PLAN.md` Sections 4-5 as background only |
+| Create | `docs/MODELS.md` | `README.md`'s model-policy and "add a model" sections, `backend/model_registry.py`, `backend/adapters/numbers.py`, `models/0-numbers/model_0_numbers.py`, `website/data/models.json` field names |
+| Create | `docs/DEVELOPMENT.md` | `README.md`'s requirements, run, test, and manual-check sections, plus `backend/diagnostics.py` and the temporary-directory facts in `backend/paths.py` |
+| Edit | `README.md` | Reduce to: what it is, requirements, install, run, test, links into `docs/*`, licence, one-paragraph history pointing at the archive |
+| Edit | `docs/BUILDING.md` | Only if it restates a fact now owned by `docs/DEVELOPMENT.md`; otherwise unchanged |
+
+**Acceptance criteria.**
+
+1. The three new documents exist, each within its Section 4.5 budget, each with a "see
+   also" line.
+2. Every command in them runs as written from the repository root. The read-only ones are
+   actually executed (tests, checker). A command with side effects is either not
+   presented as verified or is marked with what it does not verify.
+3. `README.md` is 150-230 lines and contains no full procedure that a `docs/` file owns.
+4. `README.md` still tells a first-time reader how to install dependencies, run the app,
+   and run the tests without opening another file.
+5. For each contract, either `README.md` keeps it and `docs/ARCHITECTURE.md` links to it,
+   or it moves wholesale and `README.md` links to it. Both are acceptable; a third copy
+   is not.
+6. No fabricated content: every model fact traces to a file read during the milestone.
+7. Both baseline checks pass.
+
+**Verification.**
+
+```powershell
+(Get-Content README.md).Count
+Select-String -Path README.md,docs\*.md -Pattern 'PLAN\.md|PACKAGING_PLAN|WEBPLAN'
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe website\tools\check_content.py
+```
+
+**Exclusions.** No change to `website/` content or `website/README.md` (M3). No
+`AGENTS.md` policy change (M4). No code change, even where the code could be improved.
+
+### M3 - Website, deployment, and release documentation
+
+**Objective.** Create the two missing owners (`docs/WEBSITE.md`, `docs/RELEASING.md`),
+collapse `website/README.md` to a pointer, and correct the release facts in
+`docs/INSTALL.md`.
+
+**Precondition (satisfied).** `.github/workflows/static.yml` must be present locally before
+it is documented. The synchronisation that guarantees this was completed before M1 (Section
+2.1) and brought the checkout to `36f3689`, so M3 needs no network operation and reads the
+workflow from the working tree. If some later fetch is required for another reason and
+cannot be a fast-forward, M3 stops and reports; documenting a workflow that is not in the
+checkout is not acceptable.
+
+**Deliverables.**
+
+| Action | Path | Content source |
+| --- | --- | --- |
+| Create | `docs/WEBSITE.md` | `website/README.md` (structure, schema, maintenance, deployment - rewritten against the verified workflow), `WEBPLAN.md` Sections 9-12 as design record, the published URLs from Section 2.4 |
+| Create | `docs/RELEASING.md` | `packaging/build.ps1` steps, `packaging/version.txt`, the verified `v1.0` release and asset, `website/data/releases.json` fields, the order of operations |
+| Rewrite | `website/README.md` | 20-40 lines: how to preview, how to run the checker, link to `docs/WEBSITE.md`, and a note that it must not carry schema content |
+| Edit | `docs/INSTALL.md` | Correct P14: the checksum claim and the installer filename, stating what the `v1.0` release actually attaches |
+| Edit | `README.md` | Add the live-site link (P8) |
+| Edit | `docs/BUILDING.md` | Link to `docs/RELEASING.md` for publication; keep build content where it is |
+
+**Acceptance criteria.**
+
+1. `docs/WEBSITE.md` documents the workflow that exists: `.github/workflows/static.yml`,
+   its triggers, its permissions, `path: './website'`, and the Pages source setting. It
+   records, as observed, that `README.md` and `tools/check_content.py` are currently
+   published, and claims no exclusion that is not implemented (P10, P11).
+2. `docs/WEBSITE.md` owns the content schema, and the rules it states match the behaviour
+   of `website/tools/check_content.py`, confirmed by running the checker.
+3. `docs/RELEASING.md` names `packaging/version.txt` as the version source, gives the
+   exact `build.ps1` invocation, the artefact name the current script produces, the tag
+   and release naming used by `v1.0`, the asset naming difference (P20), the
+   `releases.json` fields that must be updated, and the publication order.
+4. `docs/INSTALL.md` no longer promises a `.sha256` file. It gives the SHA-256 digest of
+   the published installer, says where that value comes from (the GitHub release digest
+   and `releases.json`), and shows the PowerShell command that compares a downloaded file
+   with it.
+5. `website/README.md` is under 40 lines, with no schema, no maintenance checklist, and no
+   deployment steps.
+6. No document states an unverified deployment time, commit, or build origin.
+7. Both baseline checks pass and the checker still reports `no findings`.
+
+**Verification.**
+
+```powershell
+Test-Path .github\workflows\static.yml
+git log --oneline -3
+Select-String -Path website\README.md -Pattern 'never published|not configured'
+.\venv\Scripts\python.exe website\tools\check_content.py
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+**Exclusions.** No edit to `.github/workflows/static.yml`, even to implement the staging
+exclusions `WEBPLAN.md` planned (Q4). No new website page, article, or `updates.json`
+entry. No release, tag, or asset change.
+
+### M4 - Agent workflow and navigation
+
+**Objective.** Make the rules enforceable by writing them into `AGENTS.md`, and make every
+document reachable from `README.md` and `docs/plans/README.md`.
+
+**Deliverables.**
+
+| Action | Path | Change |
+| --- | --- | --- |
+| Edit | `AGENTS.md` | Items A1-A12 of Section 8 |
+| Edit | `README.md` | A "Documentation" section listing every file in `docs/` and `docs/plans/`, one line each |
+| Edit | `docs/plans/README.md` | Add the archive index with 001-004 and their one-line outcomes |
+| Edit | `docs/*.md` | "See also" lines (R11) and any link repairs the new documents require |
+| Edit | this plan | Record M1-M3 outcomes and any deviation, so the archived 004 is truthful |
+
+**Acceptance criteria.**
+
+1. `AGENTS.md` contains the fixed self-reference (A1), the documentation-ownership
+   paragraph (A2), the report-content addition (A5), the verification commands (A9), and
+   the new lifecycle section (A12), and is still under about 12 KB.
+2. `AGENTS.md` does not restate the owner table or the schema; it links to the files that
+   own them.
+3. Every documentation file in the repository is reachable by following links from
+   `README.md` in at most two hops.
+4. No document links to a path that no longer exists (verified by scripted scan).
+5. `AGENTS.md` and `docs/plans/README.md` agree on the five plan states and the archive
+   procedure; where they differ in detail, `docs/plans/README.md` wins and `AGENTS.md`
+   says so.
+6. Both baseline checks pass. A documentation change requires no UI check, and the report
+   says so rather than inventing one.
+
+**Verification.**
+
+```powershell
+(Get-Item AGENTS.md).Length
+Select-String -Path AGENTS.md -Pattern 'AGENT\.md'
+# V3 link scan: identical to the block in Section 10, kept here for convenience
+$files = Get-ChildItem -Recurse -Filter *.md -Path . |
+  Where-Object { $_.FullName -notmatch '\\venv\\|\\\.tmp\\|\\build\\|\\dist\\|\\node_modules\\' }
+foreach ($f in $files) {
+  $m = Select-String -Path $f.FullName -Pattern '\]\(([^)#]+\.md)' -AllMatches
+  foreach ($x in $m.Matches) {
+    $t = Join-Path $f.DirectoryName $x.Groups[1].Value
+    if (-not (Test-Path $t)) { "MISSING: $($f.Name) -> $($x.Groups[1].Value)" }
+  }
+}
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe website\tools\check_content.py
+```
+
+**Exclusions.** No further editorial rewrite of `docs/BUILDING.md` or `docs/INSTALL.md`
+beyond M3's corrections. No new policy that contradicts the confirmed product decisions in
+the archived 001.
+
+### M5 - Verification, closeout, and self-archive
+
+**Objective.** Prove the reorganisation is coherent and consistent, record the outcome, and
+archive this plan.
+
+**Deliverables.**
+
+| Action | Path | Change |
+| --- | --- | --- |
+| Edit | this plan | Status `complete`, outcome record (Section 7.2 item 5) with per-milestone results and deviations |
+| Move (`git mv`) | `PLAN.md` -> `docs/plans/archive/004-documentation-reorganisation.md` | Rename, plus the archived header |
+| Edit | `docs/plans/README.md` | 004 appears in the archive index with its outcome line |
+| Edit | `README.md`, `AGENTS.md` | Point at 004 where they currently point at the root file |
+
+**Acceptance criteria.**
+
+1. The full link scan reports no missing target.
+2. Every problem in Section 3 is either marked resolved with the file that resolved it, or
+   listed in the outcome record as deferred with the reason and the owner decision
+   required. No row is silently dropped.
+3. `git ls-files '*.md'` matches the tree in Section 4.1 exactly, with `LICENSE` and the
+   code untouched.
+4. `docs/plans/README.md` lists 001-004 with dates and outcomes, and none of the four is
+   referenced at a stale path.
+5. Both baseline checks pass, and `git status --porcelain` is clean after commit.
+6. The report lists every document created, moved, and edited across M1-M5, and states
+   plainly that the interface was not changed and was not visually inspected.
+
+**Verification.**
+
+```powershell
+git ls-files '*.md'
+git log --oneline -6
+git status --porcelain
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\python.exe website\tools\check_content.py
+```
+
+**Exclusions.** No push. No release. No workflow change. No documentation of a decision
+the user has not made.
+
+### 9.1 Milestone dependency graph
 
 ```text
-recogniser/
-  PLAN.md
-  requirements.txt
-  backend/
-    __init__.py
-    main.py
-    api.py
-    model_registry.py
-    adapters/
-      __init__.py
-      numbers.py
-  frontend/
-    index.html
-    css/
-      style.css
-      themes.css
-    js/
-      main.js
-      bridge.js
-      settings.js
-    categories/
-      numbers.js
-  models/
-    0-numbers/
-      model_0_numbers.onnx
-      model_0_numbers.py
+M1 archive ──► M2 app docs ──► M3 website/release ──► M4 policy+navigation ──► M5 closeout
+(Q1-Q7 answered,               (workflow already      (needs M2,M3 text)      (needs M1-M4
+ sync done before M1)           in the checkout)                                accepted)
 ```
 
-The module split is provisional and may be adjusted to keep responsibilities clear without creating unnecessary empty files. The `frontend/categories/` directory replaces today's `frontend/models/` during the category-navigation refactor in Section 8. The separate agent-instructions file is not defined by this product structure and will be supplied independently.
+M2 and M3 are independent of each other in content and could be reordered; the sequence is
+kept as approved, and M3 follows M2 because it documents the most externally visible surface
+and benefits from the vocabulary M2 establishes.
 
-| Path | Purpose |
-| --- | --- |
-| `PLAN.md` | Requirements, architecture, milestones, and acceptance criteria |
-| `requirements.txt` | Python runtime dependencies for the application |
-| `backend/main.py` | Desktop entry point and pywebview window/API setup |
-| `backend/api.py` | Python functions exposed to the frontend |
-| `backend/model_registry.py` | Category and model registration: category input modes, shared views, and model adapter/resource mapping |
-| `backend/adapters/numbers.py` | Digit preprocessing, inference invocation, and threshold/result conversion |
-| `frontend/index.html` | Application shell, welcome screen, and shared navigation |
-| `frontend/css/` | Layout, components, and light/dark theme styles |
-| `frontend/js/` | Navigation, Python bridge, and settings interaction |
-| `frontend/categories/numbers.js` | The numbers category's shared upload, drawing, and result interface |
-| `models/0-numbers/` | ONNX resource and original inference script |
+---
 
-Proposed launch command from the project root:
+## 10. Verification strategy
 
-```bash
-python -m backend.main
+The reorganisation changes Markdown only, so the verification is about internal
+consistency plus a regression guard that proves nothing else moved.
+
+| ID | Check | Command | Applied to | Pass condition |
+| --- | --- | --- | --- | --- |
+| V1 | Backend regression | `.\venv\Scripts\python.exe -m unittest discover -s tests -v` | Every milestone | `Ran 36 tests`, `OK`, exit 0, same count as Section 2.5 |
+| V2 | Website content integrity | `.\venv\Scripts\python.exe website\tools\check_content.py` | Every milestone | `no findings`, exit 0 |
+| V3 | Relative link resolution | the PowerShell link scan below | Every milestone from M1 | No `MISSING:` lines |
+| V4 | Stale path sweep | `Select-String` for `PLAN.md`, `PACKAGING_PLAN`, `WEBPLAN`, `REORGANISATION_PLAN` | Every milestone | Hits only inside archive files and the currently active plan |
+| V5 | Tracked-file inventory | `git ls-files '*.md'` | M1, M5 | Matches Section 4.1; no duplicate document with the same content |
+| V6 | Rename integrity | `git status --porcelain` | M1, M5 | Shows `R` entries for moved plans, never `D` plus `??` |
+| V7 | Budget check | `(Get-Content <file>).Count` | M2, M3, M4 | Within Section 4.5 |
+| V8 | Fact provenance | manual: every number in a new document is traceable to a file, command, or API read | M2, M3 | No orphan figure |
+| V9 | Scope guard | `git diff --stat` reviewed against the milestone's deliverable table | Every milestone | Only the listed paths changed |
+| V10 | No-push confirmation | `git status -sb` | Every milestone | Branch shows no ahead-of-remote claim the user did not authorise; nothing pushed |
+
+V1, V2, V3, V4 and V9 are mandatory in every milestone report, with the real output.
+V5-V8 apply where the table says so.
+
+The canonical V3 scan, to be run verbatim:
+
+```powershell
+$files = Get-ChildItem -Recurse -Filter *.md -Path . |
+  Where-Object { $_.FullName -notmatch '\\venv\\|\\.tmp\\|\\build\\|\\dist\\|\\node_modules\\' }
+foreach ($f in $files) {
+  $m = Select-String -Path $f.FullName -Pattern '\]\(([^)#]+\.md)' -AllMatches
+  foreach ($x in $m.Matches) {
+    $t = Join-Path $f.DirectoryName $x.Groups[1].Value
+    if (-not (Test-Path $t)) { "MISSING: $($f.Name) -> $($x.Groups[1].Value)" }
+  }
+}
 ```
 
-Frontend and model-resource paths are resolved relative to source locations rather than relying on the current working directory.
+It reports only missing targets; silence is a pass. It was run against the current tree
+during this planning session and reported nothing, so a hit later means the reorganisation
+introduced it.
 
-The existing `models/0-numbers/` path is retained. Since `0-numbers` is not a valid identifier for ordinary Python package imports, loading requires a simple explicit file-path mapping rather than a regular dotted import through that directory.
+What is deliberately *not* used as evidence:
 
-Future models add resources under `models/<model-directory>/`, an adapter under `backend/adapters/`, and a model registration that references an existing category. A new category additionally adds its input modes and one shared view under `frontend/categories/`. Internal IDs, filenames, and display names are independent.
+- Screenshots, image captures, or any visual-review artefact (`AGENTS.md` Section 6).
+- A claim that a page "looks correct" or that the site "renders properly". Docs are
+  plain Markdown; the site itself is unchanged by this plan, so no site acceptance is
+  needed.
+- A statement that a GitHub Actions workflow runs, unless the run is observed through the
+  API in that session.
 
-### 7.3 Extension Behaviour
+---
 
-- Each category owns its input modes, guidance, and shared frontend view; each model owns its input shape, preprocessing, output interpretation, and any confidence policy.
-- The application does not assume all models accept 784 values, classify digits, or use a 90% threshold.
-- CNN-specific tensor layouts belong to the corresponding adapter.
-- Adding a model to an existing category should not require rewriting the welcome screen, the category view, or the dropdown behaviour.
-- Adding a category adds its input modes, a shared view, and its registration without affecting existing categories.
-- Load models on demand and reuse each loaded inference session.
-- Explicit registration is sufficient for the first release; automatic plugin discovery and hot loading are outside scope.
-- Model failures leave navigation available so the application remains usable.
+## 11. Risks and open decisions
 
-### 7.4 Frontend–Backend Result Contract
+### 11.1 Risks
 
-Shared result statuses are `ok`, `uncertain`, `invalid_input`, and `error`.
+| ID | Risk | Likelihood | Effect | Mitigation |
+| --- | --- | --- | --- | --- |
+| K1 | Archiving rewrites history people rely on | Medium | Loss of rationale, broken external links | `git mv` only; archive untouched except the header; Section 7.4 forbids rewriting |
+| K2 | A root `PLAN.md` disappearing breaks external references (issues, commits, bookmarks) - twice: the historical plan in M1 and this plan in M5 | Medium | Dead links outside the repository | Both archival moves use `git mv`, so Git and GitHub follow them as renames; external bookmarks may still break. The archive index records the mapping, and GitHub issue references are the user's to update, not the agent's |
+| K3 | Duplication regrows after M4 | Medium | The same drift returns | `AGENTS.md` R1/R6/R7 plus the owner table; M5 checks for it explicitly |
+| K4 | Deployment documentation drifts from the workflow again | High | Confidently wrong docs (P9, P10, P11) | `docs/WEBSITE.md` names the workflow file as the source of truth and gives the command that prints it; R7 requires updating it whenever the workflow changes |
+| K5 | Scope creep into fixing `static.yml`, `updates.json`, or installer naming | Medium | A "documentation" milestone becomes a code change without review | Section 12; Q4 and Q6 are decisions for the user, not actions for the agent |
+| K6 | A later fetch becomes a merge or rebase with conflicts | Low | Blocked milestone | The pre-M1 synchronisation was a clean fast-forward (Section 2.1); any future fetch must be fast-forward-only, and a conflicting one stops and reports |
+| K7 | Document budgets make real content unplaceable | Medium | Forced merges or new tiny files | Budgets are guidance (Section 4.5); splitting is allowed with the owner table updated |
+| K8 | Review load: five milestones of prose | Medium | Approvals rubber-stamped | Each milestone is small and independently verifiable; V9 keeps diffs readable |
+| K9 | Archive numbering collides with a future plan | Low | Confusion | Numbers are never reused; `docs/plans/README.md` records the next free number |
 
-Digit results contain `prediction`, `confidence`, and a user-facing message. For low-confidence results, the user-facing payload uses `prediction: null`.
+### 11.2 Questions as originally raised
 
-The original inference function continues returning `(prediction, confidence)`; the adapter converts it to the application result format.
+| ID | Question | Needed by | Recommendation |
+| --- | --- | --- | --- |
+| Q1 | Confirm the archive slugs: `001-initial-development.md`, `002-packaging.md`, `003-website.md` | M1 | Accept as proposed |
+| Q2 | Confirm that `PLAN.md`, `PACKAGING_PLAN.md` and `WEBPLAN.md` leave the repository root entirely, versus staying as one-line pointer stubs | M1 | Leave the root; the `docs/plans/README.md` index and repository history are enough. Stubs invite two sources of truth |
+| Q3 | Keep `website/README.md` as a reduced pointer, or delete it and point to `docs/WEBSITE.md` | M3 | Keep it reduced: someone opening `website/` expects a README, and `WEBPLAN.md` confirmed its location |
+| Q4 | Should the development-only files be excluded from publication (edit `static.yml`), now or later | M3 (documentation) / separate milestone (change) | Document the current state now; treat the workflow change as its own approved milestone later |
+| Q5 | Should `docs/plans/` hold only archived plans, or also an active plan and a roadmap | M4 | Archived plans only, plus `README.md`; an active plan appears there only while it is in progress |
+| Q6 | Should `build.ps1`'s artefact name and the published `recogniser-1.0-setup.exe` be reconciled, and which wins | M3 (document) / later (change) | Document the difference accurately; decide the naming separately |
+| Q7 | Should `README.md` keep a short "Current behaviour" summary or delegate it entirely | M2 | Keep a five-line summary and delegate the detail to `docs/MODELS.md` and `docs/ARCHITECTURE.md` |
 
-The category-aware API is implemented and exposed through the pywebview bridge:
+All seven were answered on 4 December 2026. Section 11.3 records each outcome and what it
+commits the milestones to; the table above stays as the record of what was asked and
+recommended.
 
-| Call | Purpose |
+### 11.3 Confirmed decisions (4 December 2026)
+
+| ID | Confirmed decision | Consequence |
+| --- | --- | --- |
+| Q1 | The archive slugs are `001-initial-development.md`, `002-packaging.md`, `003-website.md` | M1 uses exactly these names; `docs/plans/README.md` indexes them and records 004 as the next free number |
+| Q2 | The three plans leave the repository root entirely; no one-line pointer stubs | M1 removes all three from the root. The archive index plus repository history are the only pointers, so no second copy of a plan can drift |
+| Q3 | `website/README.md` stays as a reduced pointer rather than being deleted | M3 rewrites it to 20-40 lines and points at `docs/WEBSITE.md` |
+| Q4 | Do not edit the workflow now. Document the current state, and treat excluding development files from publication as its own separately approved change | No milestone touches `.github/workflows/static.yml`. The publish-scope gap (development files are uploaded with `./website`) is documented as a known limitation in M3, not fixed |
+| Q5 | The active plan lives at the repository root as `PLAN.md`, one at a time. `docs/plans/` holds archived plans plus `README.md` | This document took the root name in M1 and is archived as 004 in M5, after which the root has no active plan until the next substantial task |
+| Q6 | Document the artefact-name difference accurately; reconcile the naming separately | M3's `docs/RELEASING.md` states what the `v1.0` release actually attaches; no packaging file changes in M1-M5 |
+| Q7 | `README.md` keeps a short "Current behaviour" summary and delegates the detail | M2 keeps roughly five lines and points at `docs/MODELS.md` and `docs/ARCHITECTURE.md` |
+
+The answers were given as acceptance of the recommendations in Section 11.2, so they are
+recorded here as decisions and consequences rather than as quotations.
+
+---
+
+## 12. Scope boundaries
+
+### 12.1 In scope
+
+- Creating `docs/ARCHITECTURE.md`, `docs/MODELS.md`, `docs/DEVELOPMENT.md`,
+  `docs/WEBSITE.md`, `docs/RELEASING.md`, `docs/plans/README.md`, and the archive
+  directory.
+- Moving the three completed plans into `docs/plans/archive/` with `git mv`, and adding
+  their archive headers.
+- Reducing `README.md`, `website/README.md`, and the relevant parts of `AGENTS.md` so
+  each fact has one home.
+- Correcting the statements Section 3 proves wrong, in `README.md`, `AGENTS.md`,
+  `website/README.md`, and `docs/INSTALL.md`.
+- Adding navigation between documents.
+
+### 12.2 Out of scope
+
+| Area | Why excluded |
 | --- | --- |
-| `get_categories()` | Return every registered category with its `id`, `label`, `description`, `guidance`, `frontend_view`, `input_modes`, and nested `models` |
-| `recognise_category_upload(category_id, model_id, image_data_url)` | Recognise an uploaded image with one model of one category |
-| `recognise_category_drawing(category_id, model_id, image_data_url, canvas_polarity)` | Recognise a drawing with one model of one category |
+| Application, packaging, model, test, or website source | The reorganisation documents behaviour; it does not change it |
+| `.github/workflows/static.yml` | Deployment behaviour belongs to a separately approved milestone (Q4) |
+| `website/data/*.json` content | Adding an update article is a content task (P13), not a reorganisation step, and inventing an entry is forbidden |
+| `docs/BUILDING.md`'s build procedure | It is accurate; only its cross-references change |
+| Release, tag, asset, or checksum publishing | Requires credentials and user authority |
+| `git push`, remote branches, pull requests, Pages settings | `AGENTS.md` Section 4 |
+| `requirements.txt`, `.gitignore`, `LICENSE`, `venv/` | Unrelated |
+| Translating, restyling, or reformatting existing documents | Churn without benefit; diffs must stay reviewable |
+| Screenshots or visual documentation | `AGENTS.md` Section 6 |
 
-Category payloads carry interactions only. Model payloads carry `id`, `category_id`, `series`, `display_name`, `description`, `instructions`, and `input_label`; adapters and resource directories stay backend-internal. A request is rejected when the category is unknown, the model is unknown, the model belongs to another category, or the category does not offer the requested input mode. Unexpected internal failures return the generic `error` envelope without exposing implementation details.
+### 12.3 The test every proposed change must pass
 
-The earlier model-based API has been removed. `get_models()`, `recognise_upload()`, and `recognise_drawing()` are no longer exposed; the category-aware calls above are the only recognition entry points, so frontend code must not depend on the legacy methods.
+> Does this change make a fact easier to find, keep it from being duplicated, or record
+> the workflow that already exists?
 
-Future models can return model-specific data within the shared status envelope. Image-transfer format and payload schemas beyond the digit models remain implementation details to settle for those models.
+If the answer is no, it belongs in a different plan.
 
-Successful-result presentation belongs to the category's frontend view. Shared result handling is category-neutral: it must not require an integer prediction or a confidence score, and it preserves the existing Numbers result presentation while delegating display of an `ok` result to the current category view.
+---
 
-## 8. Implementation Milestones and Acceptance Criteria
+## 13. Self-archive procedure for this document
 
-Milestones 1–4 are complete. Milestones 1–3 and the category-navigation refactor are kept below as project history; their navigation wording describes what those milestones delivered at the time and has since been superseded by the category-navigation refactor recorded after them. Milestone 4's approved sequence and boundaries are recorded in that milestone below.
+This plan ends up in the archive like any other, by the procedure in Section 7.3, with
+these specifics.
 
-### Milestone 1: Desktop Shell and Navigation
+1. **Number and name.** `docs/plans/archive/004-documentation-reorganisation.md`. It is
+   numbered 004 because it follows the three plans it organises, which reads correctly in
+   the archive index.
+2. **Header.** Prepend, above the existing title:
+   - "Historical record. This document is not maintained."
+   - the completion date;
+   - `Supersedes:` nothing, because the three plans it archives keep their own identity;
+   - `Superseded by:` `docs/plans/README.md` for the lifecycle, `docs/WEBSITE.md` for
+     website facts, `AGENTS.md` for the agent policy, and the respective `docs/*.md` for
+     content.
+3. **Outcome record.** Inserted directly below the archive header and retained verbatim:
 
-Status: complete.
+   | Field | Content |
+   | --- | --- |
+   | Milestones completed | M1-M5, each with its accepted commit subject |
+   | Deviations | Every place the implementation differed from this plan, with the reason |
+   | Deferred | Every Section 3 row not resolved, with the decision ID it waits on |
+   | Evidence | The verification commands run and their final output, pasted, not summarised |
+   | Decisions | Q1-Q7 as answered by the user, quoted |
 
-- Create a launchable pywebview window.
-- Implement the welcome screen, registry-driven model list, digit-model view, and return navigation.
-- Display `recogniser 0 (numbers)` consistently in all user-facing model labels.
-- List only the single integrated model in the first release (later replaced by the category list in Section 4.1).
-- Implement default light mode and the Light, Dark, and Follow system settings.
-- Acceptance: the application opens, shows the welcome screen and model, and supports navigation. Views without inference integration do not present fabricated recognition results.
+4. **Link repair.** Inside the archive, a link to the root `README.md` becomes
+   `../../../README.md`, `docs/BUILDING.md` becomes `../../BUILDING.md`, a reference to the
+   historical product plan becomes `001-initial-development.md`, and a reference to this plan
+   becomes `004-documentation-reorganisation.md`. Nothing else changes.
+5. **Pointer updates.** The documentation sections of `README.md` and `AGENTS.md`, and the
+   index in `docs/plans/README.md`, point at
+   `docs/plans/archive/004-documentation-reorganisation.md`. At the end of the M5 commit no
+   tracked file may point at `REORGANISATION_PLAN.md` or at a root `PLAN.md` as a live path;
+   the archived 004's own history notes are the only permitted mentions of the old name.
+6. **Commit.** One commit, subject `docs: reorganise documentation and archive completed
+   plans`, containing the rename plus the pointer updates, made only after the user
+   accepts M5. Not pushed.
 
-### Milestone 2: Model Integration and Image Upload
+---
 
-Status: complete.
+## Appendix A - Fact-to-document mapping after the reorganisation
 
-- Validate the ONNX interface and connect the existing inference function using the confirmed preprocessing contract.
-- Implement upload, inference, and threshold-based result presentation.
-- Acceptance: known MNIST samples produce matching predictions/scores through the client and direct inference when given identical processed input. Invalid files, low-confidence results, and loading failures produce appropriate feedback.
+| Fact | Lives in | Read by |
+| --- | --- | --- |
+| "Recogniser Desktop is a local Windows desktop application that recognises a single handwritten digit" | `README.md` | everyone |
+| "The application never uploads user input" | `README.md` | `website/index.html`, `docs/ARCHITECTURE.md` |
+| The WebView bridge methods exposed by `backend/api.py` | `docs/ARCHITECTURE.md` | `docs/DEVELOPMENT.md`, bridge readers |
+| The adapter contract | `README.md` (kept), summarised in `docs/MODELS.md` | model authors |
+| Registry format and model entry fields | `docs/MODELS.md` | `backend/model_registry.py` readers |
+| 28 x 28 input, ink crop, inverted polarity, `0.90` threshold | `docs/MODELS.md` | website model copy, which must not restate the numbers |
+| `python -m backend.main` launches the application, with `.\venv\Scripts\python.exe -m backend.main` when the environment is not active | `docs/DEVELOPMENT.md` | `README.md` quick start, `AGENTS.md` |
+| `.\venv\Scripts\python.exe -m unittest discover -s tests -v` runs the suite | `docs/DEVELOPMENT.md` | `AGENTS.md`, this plan |
+| `packaging/build.ps1` produces the bundle and the installer | `docs/BUILDING.md` | `docs/RELEASING.md` |
+| `packaging/version.txt` is the version source | `docs/RELEASING.md` | `docs/BUILDING.md`, `build.ps1` readers |
+| What the `v1.0` release attaches, and its digest | `docs/RELEASING.md` | `docs/INSTALL.md` |
+| The site is published from `website/` by `.github/workflows/static.yml` | `docs/WEBSITE.md` | `website/README.md`, `docs/RELEASING.md` |
+| The content schema for models, releases and updates | `docs/WEBSITE.md` | `website/data/*.json` editors, `check_content.py` readers |
+| Plan states, numbering, archive rules | `docs/plans/README.md` | `AGENTS.md` |
+| Why the project is shaped this way | archived plans 001-004 | anyone reading history |
 
-### Milestone 3: Freehand Drawing
+---
 
-Status: complete.
+## Appendix B - Proposed outlines for the new documents
 
-- Implement the responsive theme-aware canvas, theme-switch colour conversion, explicit canvas-polarity metadata, Clear action, and recognition.
-- Acceptance: pointer coordinates and scaling are correct; blank input is rejected; changed input clears old results; both modes follow the same final input contract. A theme switch with an existing drawing preserves its geometry and interpretation while converting its palette and metadata. Equivalent Light- and Dark-theme drawings produce the same 28 × 28 grayscale `float32` input after their metadata-directed preprocessing.
+**`docs/ARCHITECTURE.md`**: purpose and scope; component map (`backend`, `frontend`,
+`models`, `packaging`, `website`); launch sequence; the WebView bridge contract; the
+registry contract; the adapter contract (linked, not restated); error and fallback
+behaviour; what the architecture deliberately does not do (no network, no upload, no
+database); see also.
 
-### Category-Navigation Refactor
+**`docs/MODELS.md`**: what a model package is; the registry and its entry fields;
+`MODEL_ENTRY` and the adapter interface; input and result policy as the code defines them;
+adding a model step by step; the second-model checklist; what must be verified before a
+model is published; how the website record relates to the package; see also.
 
-Recorded as a separate change requested before Milestone 4, so the completed milestones above remain project history. Interaction moves from models to categories while models keep their own inference metadata.
+**`docs/DEVELOPMENT.md`**: prerequisites; `venv` creation and dependency installation;
+running the application; running the tests; diagnostics; temporary and cache locations;
+manual checks written as behaviours to observe; common failures; see also.
 
-Backend — complete:
+**`docs/WEBSITE.md`**: purpose and audience; page inventory; the content model for
+`models.json`, `releases.json` and `updates.json`; the checker and its rules; local
+preview; publishing as implemented, naming the workflow file and the Pages source;
+published URLs; the release-time maintenance checklist; known gaps (the staging
+exclusions, the empty updates list); see also.
 
-- Categories own the input modes, guidance, and shared frontend view; models own series, display name, description, instructions, input label, adapter, and resource directory, and reference their category by ID.
-- The `Numbers` category is registered with image upload and freehand drawing plus the shared numbers view, and `recogniser 0 (numbers)` belongs to it.
-- `get_categories()`, `recognise_category_upload()`, and `recognise_category_drawing()` are the only exposed recognition methods, with category, model, and mode validation as described in Section 7.4.
-- The model-based compatibility shim was removed from `backend/api.py` after the frontend migration was verified, so both call paths no longer need to agree.
-- Acceptance: the interface keeps working through the category-aware methods, and unknown categories, unknown models, models from another category, and unsupported modes are rejected.
+**`docs/RELEASING.md`**: prerequisites, including which steps need the user's credentials;
+the version bump in `packaging/version.txt`; build; verify the artefact; checksum; create
+the GitHub release and attach the asset; update `releases.json`; confirm the deployment;
+confirm the site shows the new version; what to do when a step is missed; see also.
 
-Frontend — complete:
+**`docs/plans/README.md`**: why plans exist here; the five states; naming and numbering;
+what a plan must contain; the archive procedure; the index of 001-004 with outcomes; see
+also.
 
-- The welcome list shows categories under `Select a category`, initially showing only `Numbers`.
-- The shared category view renders the model dropdown in the action row immediately to the left of the recognition button, initially selecting `recogniser 0 (numbers)`, and wraps the row on narrow windows.
-- Changing the model preserves the current input while clearing the previous result and model-specific errors and invalidating outstanding recognition requests.
-- Return navigation reads `Back to categories`, and the shared view lives in `frontend/categories/numbers.js`.
-- Recognition is requested through the category-aware API only.
-- Acceptance: upload and drawing work for the selected model, switching models keeps the current input, stale results never replace current ones, and no frontend code calls the removed model-based methods.
+---
 
-### Milestone 4: End-to-End Verification and Usage Documentation
+## Appendix C - Definition of done for the whole reorganisation
 
-Status: complete — Steps 1–4 implemented; regression verification passed; user acceptance confirmed.
+1. The tree in Section 4.1 exists and `git ls-files '*.md'` matches it.
+2. Every fact in Appendix A resolves to exactly one file.
+3. Every Section 3 row is resolved, or explicitly deferred with the decision it waits on.
+4. V1 and V2 pass, with the output pasted into the M5 report.
+5. The link scan reports nothing missing.
+6. `AGENTS.md` contains the policy, and a reader can follow it without asking a question.
+7. This document is archived as 004 with a truthful outcome record.
+8. Nothing has been pushed.
 
-The approved direction keeps the milestone's verification and documentation goals and adds only the minimal extension-readiness changes needed for future categories and models.
+---
 
-Approved implementation sequence:
+## Appendix D - How the evidence in Section 2 was obtained
 
-1. Move successful-result presentation into each category's `renderResult()` and make shared result handling category-neutral. (Implemented.)
-2. Add the small API mode-message lookup fallback. (Implemented.)
-3. Add focused, reproducible stdlib backend checks (a small `unittest` module) and complete the extension documentation. (Implemented.)
-4. Run regression checks and submit the milestone for manual acceptance. (Verification passed; user acceptance confirmed.)
+For each fact class, the read that produced it, so a later session can repeat it:
 
-Step 4 verification completed against the combined working tree:
-
-- The `unittest` suite under `tests/` passed all 13 checks.
-- Live pywebview category-navigation and bridge checks passed all 41 checks, including real upload and drawing recognition, repeated recognition, model switching with isolated fixtures, stale-response rejection, status messages, responsive action-row geometry, and removal of the legacy API.
-- Category-owned result rendering checks passed all 7 checks, including a successful non-integer result and the no-renderer fallback.
-- Remaining live checks passed all 13 checks, including image replacement, invalid-input and model-error recovery, Light and Dark drawing palettes, drawing preservation, and Follow system resolving to both system Light and Dark.
-- The checks launched the real window and inspected the DOM and bridge through `evaluate_js`. No screenshots were captured and no automated visual inspection was performed. Visual appearance, spacing, alignment, and interaction quality were reviewed and accepted by the user.
-
-Confirmed boundaries:
-
-- One adapter module per model is the current implementation convention, not a permanent architectural restriction. The current model must retain its own correct resource mapping.
-- The 28 × 28 input and the 0.90 threshold belong to `numbers-0`; they do not automatically apply to every future Numbers model.
-- Shared result handling must not require an integer prediction or a confidence score.
-- Preserve the existing Numbers result presentation and recognition behaviour.
-- Do not extract shared upload or image-processing modules until a second real consumer demonstrates the need.
-- No new dependencies, placeholder models or categories, plugin framework, or automatic discovery.
-- Keep tests focused on registry integrity, API validation, result delegation, and essential regressions.
-- A non-digit image is not guaranteed to produce low confidence. Use controlled scores to verify threshold behaviour.
-- No screenshot or visual-inspection work. The user reviews the UI and accepts the interface.
-
-Verification and acceptance requirements:
-
-- Verify category/model/mode navigation, repeated recognition, model switching with existing input, error recovery, and view state.
-- Keep the interface responsive during inference and prevent duplicate submissions or stale results from replacing current input results, including results for a previously selected model.
-- Document dependencies, launch instructions, and the process for adding another model or category.
-- Acceptance: the agreed entry point launches the application, both recognition flows work end to end for the selected model, and no stale result can replace the result for the current model and input.
-
-The `unittest` suite under `tests/` covers registry integrity, API validation, adapter error mapping, and successful-result passthrough. It does not include threshold-boundary or preprocessing-shape checks. The `numbers-0` adapter's `0.90` threshold and 28 × 28 preprocessing are unchanged by Milestone 4; any future threshold-boundary checks should use controlled scores rather than depending on an actual model to produce an exact boundary value.
-
-## 9. Outside the First Release
-
-- Training or replacing models.
-- A model-download marketplace.
-- Accounts or cloud inference.
-- A recognition-history database.
-- Automatic application updates.
-- Multiple-digit detection or general OCR.
-- Installer packaging.
-- A complex plugin system or separate unknown-input detection model.
-- Configurable input dimensions, per-category tensor settings, or automatic tensor-shape discovery; each model's input dimensions are fixed when that model is integrated.
-
-## 10. Open Product Decisions
-
-| Topic | Current proposal or unresolved question |
+| Fact class | Where it came from |
 | --- | --- |
-| Confidence display | Threshold confirmed; percentage visibility remains undecided |
-| Recognition trigger | Explicit button confirmed; automatic recognition undecided |
-| Interface language | Undecided; the English language of this plan does not determine the UI language |
-| Theme settings | Preference persistence and settings-entry placement |
-| Target platforms | Windows first versus additional desktop systems |
+| Git state, tracked inventory, file sizes and line counts | `git status`, `git log`, `git remote -v`, `git branch -vv`, `git ls-files`, `Get-Content`/`Get-Item` on each file |
+| Document contents and contradictions | direct reads of `AGENTS.md`, `PLAN.md`, `PACKAGING_PLAN.md`, `WEBPLAN.md`, `README.md`, `docs/BUILDING.md`, `docs/INSTALL.md`, `website/README.md`, and the cross-references into the other plan files |
+| Application, packaging and website inventory | directory listings, `packaging/version.txt`, `packaging/build.ps1`, `packaging/prepare_build.py`, `packaging/recogniser.iss`, `frontend/js/bridge.js`, `website/data/*.json` |
+| Published site content | HTTP reads of the site root, `download/`, `README.md`, and `tools/check_content.py` |
+| Deployment workflow | the GitHub compare API between `909ab9c` and `main`, plus the raw workflow file at `36f3689` |
+| Release metadata | the GitHub releases API for the repository and for tag `v1.0` |
+| Functional baseline | the two commands in Section 2.5, run in this session |
 
-Agent workflow, approval/reporting conventions, and Git-operation rules are intentionally left for the separate `AGENT.md` document.
+Anything not in this list is not a fact this plan relies on.

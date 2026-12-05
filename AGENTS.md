@@ -2,9 +2,9 @@
 
 ## 1. Scope and Project Boundaries
 
-The project root is the directory containing this `AGENT.md` and `PLAN.md`. Resolve its absolute path before making changes.
+The project root is the directory containing this `AGENTS.md` and `PLAN.md`. Resolve its absolute path before making changes.
 
-- Read `PLAN.md` before implementation. It defines the product requirements, architecture, milestones, and acceptance criteria.
+- Read `PLAN.md` before implementation. It is the active plan: it defines the requirements, architecture, milestones, and acceptance criteria for the task under way. Completed plans are in `docs/plans/archive/`, and `docs/plans/README.md` explains the lifecycle.
 - Keep all file creation, modification, deletion, and renaming inside the project root and its descendants.
 - Do not modify any files outside this boundary, including parent directories, sibling projects, user configuration, global Git configuration, shell configuration, or system files.
 - Do not bypass this boundary through symbolic links, junctions, absolute paths, or tools with output locations outside the project.
@@ -66,7 +66,7 @@ If the repository is newly initialised, its first commit follows the same approv
 - Verify actual model interfaces and dependency behaviour rather than guessing.
 - Never fabricate test outcomes or recognition results. Report failures and limitations accurately.
 - If requirements conflict or a material product decision is missing, explain the issue and request clarification before making the dependent change.
-- Keep `PLAN.md` as the product plan and this file as the agent workflow policy. Do not weaken these rules to bypass a blocker.
+- Keep `PLAN.md` as the single active plan and this file as the agent workflow policy. Do not weaken these rules to bypass a blocker.
 
 ## 6. Verification and UI Review
 

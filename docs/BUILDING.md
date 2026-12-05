@@ -212,7 +212,7 @@ can.
 | The application reports that WebView2 is unavailable | Install the Microsoft Edge WebView2 runtime; the application refuses the legacy MSHTML renderer |
 | The bundle reports a model error while the source build works | Check `hiddenimports` and the self-test report's `problems`; a missing adapter module or model file is the usual cause |
 | A rebuilt bundle still shows old behaviour | Delete `dist\recogniser` and rebuild with `-Clean` |
-| SmartScreen warns on first launch of the installer | The installer is unsigned; see the code-signing limitation in `PACKAGING_PLAN.md` |
+| SmartScreen warns on first launch of the installer | The installer is unsigned; see the code-signing limitation in [the packaging plan](plans/archive/002-packaging.md) |
 
 The application writes logs, including the self-test report, to
 `%LOCALAPPDATA%\recogniser\logs\`, or under `RECOGNISER_DATA_DIR` when that

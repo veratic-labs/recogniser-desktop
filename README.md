@@ -179,9 +179,11 @@ tests/
 docs/
   BUILDING.md          Build and packaging instructions
   INSTALL.md           Install, upgrade, and uninstall instructions
+  plans/
+    README.md          How plans are approved, reviewed, and archived
+    archive/           Completed plans 001-003, each with its outcome
 AGENTS.md              Agent workflow policy
-PLAN.md                Product requirements, architecture, and milestones
-PACKAGING_PLAN.md      Packaging plan, completed stages, and their evidence
+PLAN.md                The one active plan; today the documentation reorganisation
 README.md              Installation, usage, contracts, and extension guide
 requirements.txt       Python runtime dependencies
 ```

@@ -1,3 +1,19 @@
+> **Historical record — not maintained.** This is a finished plan, kept as evidence of
+> what was decided, built, and accepted at the time. It describes the project as it stood
+> then, not as it stands now. Where it contradicts current behaviour, the current document
+> wins and this text is left as written.
+
+| Field | Value |
+| --- | --- |
+| Plan number | 003 |
+| Plan subject | Product website: requirements, content model, milestones M1-M6, and deployment plan |
+| Archived | 4 December 2026, from the repository root `WEBPLAN.md` |
+| Completion | No completion date is stated. The status line was never revised and still reads "planning draft v0.2 (not approved for implementation, nothing implemented)". Implementation ran in commits `a32ef1e`..`909ab9c`, the last dated 4 December 2026 |
+| Superseded by | [website/README.md](../../../website/README.md) for the site as it stands today, and `docs/WEBSITE.md` once a later milestone of the documentation reorganisation creates it |
+| Supersedes | None |
+| Left as written — unmet deliverables | Section 10's M3 deliverable "at least the first real update article" is not met: `website/data/updates.json` is `[]`. The staging step in Section 12.2 (`rsync -a --exclude 'tools/' --exclude 'README.md'`) is not implemented: the deployed workflow uploads `./website` unchanged, so `README.md` and `tools/` are published. Archiving this plan does not mean those gaps are closed |
+| Lifecycle and archive conventions | [docs/plans/README.md](../README.md) |
+
 # recogniser — Website Plan
 
 Status: **planning draft v0.2 (not approved for implementation, nothing implemented).** This document plans a product website for the `recogniser` desktop application. No website file, directory, workflow, or deployment has been created by any revision of this document. v0.2 records the decisions the user confirmed after reviewing v0.1, corrects the deployment workflow and the relationship between the local build version and published releases, and resolves the contradictions listed in Section 0.1.

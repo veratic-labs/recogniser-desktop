@@ -1,3 +1,19 @@
+> **Historical record — not maintained.** This is a finished plan, kept as evidence of
+> what was decided, built, and accepted at the time. It describes the project as it stood
+> then, not as it stands now. Where it contradicts current behaviour, the current document
+> wins and this text is left as written.
+
+| Field | Value |
+| --- | --- |
+| Plan number | 002 |
+| Plan subject | Windows packaging: PyInstaller onedir bundle and Inno Setup installer, stages 1-6 |
+| Archived | 4 December 2026, from the repository root `PACKAGING_PLAN.md` |
+| Completion | 26 November 2026. The status line records stages 1-6 accepted and reconciled with the accepted implementation on that date, and Section 12 records the completion criteria as met |
+| Superseded by | [BUILDING.md](../../BUILDING.md) for the current build procedure; [INSTALL.md](../../INSTALL.md) for installing, upgrading, and uninstalling; [README.md](../../../README.md) for the project summary |
+| Supersedes | None |
+| Left as written | The deferred items stay deferred: code signing, SmartScreen reputation, Windows 10 and ARM64 verification, and publishing. Sections 8 and 12 record them as outside this track |
+| Lifecycle and archive conventions | [docs/plans/README.md](../README.md) |
+
 # recogniser — Windows Packaging Plan
 
 Status: **Stages 1–6 accepted and committed.** The onedir bundle and the per-user
