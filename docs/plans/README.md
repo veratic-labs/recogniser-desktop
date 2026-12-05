@@ -78,3 +78,6 @@ work that resumes starts from a new plan, which may cite it.
 | 004 | Documentation reorganisation | not archived | Active as the root `PLAN.md`; becomes `archive/004-documentation-reorganisation.md` on completion |
 
 One line per plan here; the plan itself carries the detail.
+
+See also: [../../README.md](../../README.md) for the documentation index and
+[../../AGENTS.md](../../AGENTS.md) for the workflow these plans run inside.

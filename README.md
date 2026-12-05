@@ -129,6 +129,27 @@ What each component is responsible for is in
 `.webview-data/`, `.tmp/`, `build/`, `dist/`, and Python caches are ignored by Git; model
 resources are intentional repository content.
 
+## Documentation
+
+Every documentation file in the repository, with the subject each one owns.
+
+| Document | Owns |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Agent workflow: session start, boundaries, milestone reports, commit approval, no unprompted pushes |
+| [PLAN.md](PLAN.md) | The one active plan, present only while a substantial task is under way |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, and the bridge, result, adapter, and view contracts |
+| [docs/MODELS.md](docs/MODELS.md) | Model registry, adapter contract, preprocessing, and result policy |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Source environment, run and test commands, diagnostics, temporary files |
+| [docs/BUILDING.md](docs/BUILDING.md) | Bundle and installer build, outputs, build troubleshooting |
+| [docs/INSTALL.md](docs/INSTALL.md) | Installing, upgrading, and uninstalling a published build |
+| [docs/RELEASING.md](docs/RELEASING.md) | Version bump to a published release, naming, publication order |
+| [docs/WEBSITE.md](docs/WEBSITE.md) | Website pages, content schemas, maintenance, deployment |
+| [docs/plans/README.md](docs/plans/README.md) | Plan states, approval, numbering, archiving, and the archive index |
+| [001-initial-development](docs/plans/archive/001-initial-development.md) | The original application plan, kept as evidence |
+| [002-packaging](docs/plans/archive/002-packaging.md) | The bundle and installer plan, kept as evidence |
+| [003-website](docs/plans/archive/003-website.md) | The website plan, kept as evidence |
+| [website/README.md](website/README.md) | The site's preview and content-check commands |
+
 ## Extending
 
 [docs/MODELS.md](docs/MODELS.md) is the procedure: put the model's resources under `models/`,

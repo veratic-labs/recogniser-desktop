@@ -1,8 +1,9 @@
 # Recogniser - Documentation Reorganisation Plan
 
-Status: **approved v0.2 (4 December 2026).** The user accepted this plan and confirmed
-decisions Q1-Q7, recorded in Section 11.3. Work proceeds one milestone at a time, and no
-milestone starts before the user accepts the previous one (Section 9).
+Status: **in progress - milestone M4 (5 December 2026).** The user approved v0.2 on 4 December
+2026 and confirmed decisions Q1-Q7, recorded in Section 11.3. M1-M3 are accepted and committed
+(Section 9.2). Work proceeds one milestone at a time, and no milestone starts before the user
+accepts the previous one (Section 9).
 
 Date of the inspection recorded below: 4 December 2026. Every fact in Section 2 was
 produced by a command or an HTTP/API read during that inspection; unverified items are
@@ -505,12 +506,6 @@ covers its own archival as 004.
    add/delete pairs.
 3. Each archived file begins with a status block that gives its plan number, says it is a
    historical record, states when it completed, and names what now owns its content.
-1. `docs/plans/README.md` exists and states the five plan states, the naming rule, and
-   the archive procedure, and names 001-004 as its first entries.
-2. The three archived files are tracked renames (`git status` shows `renamed:`), not
-   add/delete pairs.
-3. Each archived file begins with a status block that gives its plan number, says it is a
-   historical record, states when it completed, and names what now owns its content.
 4. No tracked file contains the strings `PACKAGING_PLAN.md` or `WEBPLAN.md` as a link
    target, and every `PLAN.md` reference either means this active plan or points into
    `docs/plans/`. Mentions of the old names inside archived prose and inside application
@@ -754,6 +749,24 @@ M1 archive ──► M2 app docs ──► M3 website/release ──► M4 polic
 M2 and M3 are independent of each other in content and could be reordered; the sequence is
 kept as approved, and M3 follows M2 because it documents the most externally visible surface
 and benefits from the vocabulary M2 establishes.
+
+### 9.2 Outcomes of M1-M3, recorded during M4
+
+| Milestone | Commit | Delivered | Deviation from this plan |
+| --- | --- | --- | --- |
+| M1 | `7a15563` docs: archive completed plans and establish the plan lifecycle | `docs/plans/README.md`; `archive/001-003` with header blocks; this plan at the repository root; pointers updated in `README.md`, `AGENTS.md`, and `docs/BUILDING.md`. Documentation paths only | 001 is recorded as an addition, not a rename: its source and the new active plan occupied the root `PLAN.md` path in the same commit, so Git could not record a rename and a replacement together. `002` and `003` are tracked renames (`R098`). The original plan's history stays in the log for `PLAN.md`, and 001's header names its last commit |
+| M2 | `953489c` docs: split application documentation and condense the README entry point | `docs/ARCHITECTURE.md` (250 lines), `docs/MODELS.md` (250), `docs/DEVELOPMENT.md` (158); `README.md` at 230 lines. No other file touched | None |
+| M3 | `5196a47` docs: own the website and release documentation, condense the website README | `docs/WEBSITE.md` (398 lines), `docs/RELEASING.md` (171); `website/README.md` at 39 lines; `docs/INSTALL.md` corrected; live-site link added to `README.md`; `docs/BUILDING.md` pointing at `docs/RELEASING.md` | Also edited `docs/MODELS.md`: its website-record paragraph now points at `docs/WEBSITE.md` for the schema and records that `check_content.py` compares five registry values. That edit is outside the deliverable table but required by M3's own ban on restated schema content |
+
+Line counts were measured during M4 and exclude the M4 additions. The M1 acceptance criteria
+appeared twice in this section of the draft; M4 removed the repetition and changed nothing
+else in the milestone definitions.
+
+Two M4 deviations are already known and belong in the closeout outcome record: `AGENTS.md`
+was rewritten and renumbered rather than patched section by section, so Section 8's A1-A12
+map onto its new Sections 3, 6, 8, 9, 10, and 11 instead of the six sections named there; and
+`README.md` carries the documentation index M4 requires, taking it to 251 lines against a
+150-230-line budget (13,767 B).
 
 ---
 

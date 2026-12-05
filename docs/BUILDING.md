@@ -218,3 +218,8 @@ The application writes logs, including the self-test report, to
 `%LOCALAPPDATA%\recogniser\logs\`, or under `RECOGNISER_DATA_DIR` when that
 variable is set.
 
+See also: [INSTALL.md](INSTALL.md) for installing a finished build, [RELEASING.md](RELEASING.md)
+for turning one into a published release, [DEVELOPMENT.md](DEVELOPMENT.md) for the source
+environment the build runs in, and [ARCHITECTURE.md](ARCHITECTURE.md) for the components the
+bundle contains.
+

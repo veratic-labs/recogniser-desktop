@@ -147,3 +147,7 @@ Get-Content "$env:RECOGNISER_DATA_DIR\logs\self-test.json"
 - A portable (no-install) build. The bundle in `dist\recogniser` runs in place,
   but it is distributed only through the installer.
 
+See also: [BUILDING.md](BUILDING.md) for producing the setup file, [RELEASING.md](RELEASING.md)
+for published releases and the digest they record, and [../README.md](../README.md) for what
+the application does and does not do.
+
