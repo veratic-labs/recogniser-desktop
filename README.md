@@ -137,8 +137,8 @@ Every documentation file in the repository, with the subject each one owns.
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Agent workflow: session start, boundaries, milestone reports, commit approval, no unprompted pushes |
 | [PLAN.md](PLAN.md) | The one active plan, present only while a substantial task is under way |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, and the bridge, result, adapter, and view contracts |
-| [docs/MODELS.md](docs/MODELS.md) | Model registry, adapter contract, preprocessing, and result policy |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, the bridge contract, the registry contract, and the result envelope |
+| [docs/MODELS.md](docs/MODELS.md) | Model registry, model integration requirements, preprocessing, and result policy |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Source environment, run and test commands, diagnostics, temporary files |
 | [docs/BUILDING.md](docs/BUILDING.md) | Bundle and installer build, outputs, build troubleshooting |
 | [docs/INSTALL.md](docs/INSTALL.md) | Installing, upgrading, and uninstalling a published build |

@@ -1,9 +1,11 @@
 # Recogniser - Documentation Reorganisation Plan
 
-Status: **in progress - milestone M4 (5 December 2026).** The user approved v0.2 on 4 December
-2026 and confirmed decisions Q1-Q7, recorded in Section 11.3. M1-M3 are accepted and committed
-(Section 9.2). Work proceeds one milestone at a time, and no milestone starts before the user
-accepts the previous one (Section 9).
+Status: **complete (5 December 2026) - M1-M5 delivered, awaiting the user's acceptance of
+M5 and approval of the self-archive.** The user approved v0.2 on 4 December 2026 and confirmed
+decisions Q1-Q7, recorded in Section 11.3. M1-M4 are accepted and committed; M5 is delivered
+in the working tree and is not yet committed (Sections 9.2, 9.3, and 14). Work proceeds one
+milestone at a time, and no milestone starts before the user accepts the previous one
+(Section 9).
 
 Date of the inspection recorded below: 4 December 2026. Every fact in Section 2 was
 produced by a command or an HTTP/API read during that inspection; unverified items are
@@ -768,6 +770,18 @@ map onto its new Sections 3, 6, 8, 9, 10, and 11 instead of the six sections nam
 `README.md` carries the documentation index M4 requires, taking it to 251 lines against a
 150-230-line budget (13,767 B).
 
+### 9.3 Outcomes of M4-M5, recorded during M5
+
+| Milestone | Commit | Delivered | Deviation from this plan |
+| --- | --- | --- | --- |
+| M4 | `89333c9` docs: rewrite the agent workflow and index the documentation | `AGENTS.md` rewritten to 144 lines in 11 sections, so Section 8's A1-A12 map onto its Sections 3, 6, 8, 9, 10, and 11; `README.md` documentation index and corrected project layout, 251 lines; `docs/BUILDING.md`, `docs/INSTALL.md`, `docs/plans/README.md`, and this plan re-pointed at the owners it created | `AGENTS.md` was rewritten and renumbered rather than patched section by section; `README.md` exceeds the 150-230-line budget by 21 lines, because it now carries the index M4 requires |
+| M5 | Not committed - delivered in the working tree and awaiting acceptance | This subsection and Section 14; the status block; two ownership rows corrected in `README.md`'s documentation index; the `Superseded by` field of the archived `003-website.md` header brought up to date; the verification recorded in Section 14 | Three corrections outside the M5 deliverable table, each for a defect the consistency review verified. The index credited `docs/ARCHITECTURE.md` with the adapter and category-view contracts that `README.md` keeps, and credited `docs/MODELS.md` with an adapter contract it delegates to `README.md`. The 003 header still promised `docs/WEBSITE.md` "once a later milestone of the documentation reorganisation creates it", which M3 did. Separately, `docs/plans/README.md` is 83 lines against its 40-80 budget, the archive index being four rows |
+
+The archive move, the archived header, and the pointer updates in `README.md`,
+`AGENTS.md`, and `docs/plans/README.md` are prepared but not applied. Archiving carries its
+own approval, separate from milestone acceptance, as `AGENTS.md` Section 10 and
+[plans/README.md](docs/plans/README.md) both state.
+
 ---
 
 ## 10. Verification strategy
@@ -946,6 +960,187 @@ these specifics.
    accepts M5. Not pushed.
 
 ---
+
+## 14. Outcome record
+
+Recorded on 5 December 2026 at completion, before the user's acceptance of M5. Section 13
+places this record directly below the archive header when the plan moves to
+`docs/plans/archive/004-documentation-reorganisation.md`, and it is retained verbatim.
+
+| Field | Content |
+| --- | --- |
+| Milestones completed | M1 `7a15563` docs: archive completed plans and establish the plan lifecycle. M2 `953489c` docs: split application documentation and condense the README entry point. M3 `5196a47` docs: own the website and release documentation, condense the website README. M4 `89333c9` docs: rewrite the agent workflow and index the documentation. M5 delivered in the working tree with no commit of its own; proposed subject `docs: verify the reorganisation and complete the plan`. M1-M4 were each reported, accepted, and committed on their own, and nothing was pushed |
+| Ownership structure delivered | `AGENTS.md` agent workflow policy; `README.md` entry point, project layout, documentation index, adapter and category-view contracts; `PLAN.md` the one active plan, absent between substantial tasks; `docs/ARCHITECTURE.md` components, boundaries, bridge contract, registry contract, result envelope, paths; `docs/MODELS.md` registry, integration requirements, `numbers-0` detail, adding a model or category, website-record rules; `docs/DEVELOPMENT.md` environment, run, test and diagnostics commands, scratch files; `docs/BUILDING.md` bundle and installer build, outputs, troubleshooting; `docs/INSTALL.md` install, launch, upgrade, uninstall; `docs/RELEASING.md` version bump to published release, naming, publication order; `docs/WEBSITE.md` pages, content schemas, maintenance, deployment, known gaps; `docs/plans/README.md` lifecycle, approval, numbering, archiving, archive index; `docs/plans/archive/001-004` the historical plans; `website/README.md` preview and check commands only. Fifteen tracked Markdown files, listed in Section 14.3 |
+| Deviations | M1 recorded 001 as an addition rather than a rename (Section 9.2). M3 edited `docs/MODELS.md` outside its deliverable table, because M3 forbade restating the schema. M4 rewrote and renumbered `AGENTS.md` instead of patching it, and left `README.md` 21 lines over budget. M5 corrected two ownership rows in `README.md`'s documentation index and the `Superseded by` field of the archived 003 header (Section 9.3), and records `docs/plans/README.md` at 83 lines against a 40-80 budget |
+| Deferred | P10 and P11 wait on Q4 (the workflow change); P13 waits on approved website content; P20 waits on Q6 (the installer naming decision). Model `evaluation` stays empty, Windows 10 verification stays untested, and no `v1.0` release-notes article was created (Section 2.6) |
+| Evidence | Pasted command output in Section 14.3, covering V1-V10 and the archive-preservation comparison |
+| Decisions | Q1-Q7, as recorded in Section 11.3. The user gave them as acceptance of the Section 11.2 recommendations, so no verbatim wording exists to quote; the confirmed wording is Section 11.3's |
+| Archival status | Not archived. `PLAN.md` remains at the root until the user accepts M5 and approves the archival; the move then uses `git mv`, adds the header described in Section 13, and updates the pointers in `README.md` and `docs/plans/README.md`. After the move the root holds no active plan, and the next substantial task creates a new one (`AGENTS.md` Sections 4 and 10) |
+
+### 14.1 Section 3 rows, one by one
+
+| ID | Resolution |
+| --- | --- |
+| P1 | Resolved in M1: the historical plan is archived, and its header records the stale status line and the `AGENT.md` reference |
+| P2 | Resolved in M1 (text) and M4 (policy): `AGENTS.md` names itself, and every other document uses that filename |
+| P3 | Resolved in M1: archived as 001, whose header records the 13-check statement against the 36-test suite |
+| P4 | Resolved in M1 and M2: 001's header records that the installer shipped, and `README.md` describes the shipped build |
+| P5 | Resolved in M1: 001's header records the layout the repository outgrew |
+| P6 | Resolved in M2: `README.md` no longer narrates the milestone history |
+| P7 | Resolved in M2: the project layout lists `website/`, `docs/plans/`, and `.github/workflows/` |
+| P8 | Resolved in M3: `README.md` links the live site once |
+| P9 | Resolved in M3: `website/README.md` states how publishing works today |
+| P10 | Documented in M3 (`docs/WEBSITE.md`, Known gaps) and deferred as configuration: excluding the development files needs the workflow change Q4 defers |
+| P11 | Documented in M3: `docs/WEBSITE.md` describes the workflow that runs, not the staged tree the 003 plan proposed. The staging change is deferred with Q4 |
+| P12 | Resolved in M3: `docs/WEBSITE.md` owns the schema and the checklist, and `website/README.md` gave them up at 39 lines |
+| P13 | Deferred: `website/data/updates.json` stays `[]` until approved content exists; recorded in the 003 header and in `docs/WEBSITE.md` |
+| P14 | Resolved in M3: `docs/INSTALL.md` states that no `.sha256` file is published and names the asset that exists |
+| P15 | Resolved in M2 and M3: `docs/MODELS.md` owns the model's input and result policy, and the website record is checked against the registry |
+| P16 | Resolved in M1 and M4: `docs/plans/README.md` gives the lifecycle, `AGENTS.md` Section 10 the policy |
+| P17 | Resolved in M3: `docs/WEBSITE.md` names `static.yml`, its permissions, its `./website` artifact, and the Pages source |
+| P18 | Resolved in M4: `README.md` carries the documentation index, and every `docs/` file ends with a see-also line |
+| P19 | Resolved before M1 by the fast-forward synchronisation recorded in Section 2.1 |
+| P20 | Documented in M3 (`docs/RELEASING.md` and `docs/INSTALL.md`): the difference between the built and the published filename is stated, and reconciling the name is Q6 |
+
+Sixteen rows are resolved and four are deferred with the decision they wait on; none was
+dropped.
+
+### 14.2 Limitations recorded, not fixed
+
+Each is a verified fact about the project that this reorganisation documents and leaves
+alone, with the current owner of the statement.
+
+| Limitation | Where it is recorded |
+| --- | --- |
+| GitHub Pages publishes the whole `website/` directory, including `README.md` and `tools/check_content.py` | `docs/WEBSITE.md` Known gaps; `website/README.md`; Q4 defers the workflow change |
+| The local build produces `recogniser-<version>-setup.exe`, while the published release attaches `recogniser-1.0-setup.exe` | `docs/RELEASING.md` Names, locally and when published; `docs/INSTALL.md`; Q6 defers the naming decision |
+| No standalone `.sha256` asset is attached to the release; the only published checksum is the release asset digest, also recorded in `website/data/releases.json` | `docs/RELEASING.md` Unresolved points; `docs/INSTALL.md` |
+| The installer is unsigned, so SmartScreen warns on first run | `docs/INSTALL.md`; `docs/RELEASING.md`; `README.md` Current limitations |
+| `website/data/updates.json` is empty, so the updates list shows its empty state | `docs/WEBSITE.md` Known gaps; the 003 archive header |
+| Model `evaluation` blocks are empty, and no accuracy figure appears in any document | `docs/MODELS.md` Limitations; `docs/WEBSITE.md`; `README.md` |
+
+### 14.3 Evidence
+
+Run on 5 December 2026 from the project root, after the M4 commit `89333c9` and before the
+M5 commit.
+
+**V1 Backend regression** (identical to the Section 2.5 baseline: 36 tests, `OK`):
+
+```text
+PS> .\venv\Scripts\python.exe -m unittest discover -s tests -v
+...
+----------------------------------------------------------------------
+Ran 36 tests in 0.075s
+
+OK
+exit code 0
+```
+
+**V2 Website content integrity:**
+
+```text
+PS> .\venv\Scripts\python.exe website\tools\check_content.py
+checked 1 model record(s), 0 update record(s), 1 release record(s), 7 page(s)
+no findings
+exit code 0
+```
+
+**V3 Link and anchor resolution.** The canonical scan in Section 10 printed no `MISSING:`
+line. An extended scan of the same 15 Markdown files also resolved heading anchors:
+
+```text
+files scanned: 15
+missing targets: 0
+unresolved anchors: 0
+```
+
+**V4 Stale path sweep.** `Select-String` for `PLAN.md`, `PACKAGING_PLAN`, `WEBPLAN`, and
+`REORGANISATION_PLAN` over `AGENTS.md`, `README.md`, `docs/*.md`, `docs/plans/README.md`, and
+`website/README.md` found no reference to a plan at a stale path. The only hits in the tree
+are this plan's own historical evidence (Sections 1, 2.2, 3, 7.5, 9) and the archived plan
+bodies; `REORGANISATION_PLAN.md` appears only in this plan, which Section 13 item 5 permits
+for the archived plan's own history notes.
+
+**V5 Tracked-file inventory** - 15 files, matching the Section 4.1 tree:
+
+```text
+PS> git ls-files '*.md'
+AGENTS.md
+PLAN.md
+README.md
+docs/ARCHITECTURE.md
+docs/BUILDING.md
+docs/DEVELOPMENT.md
+docs/INSTALL.md
+docs/MODELS.md
+docs/RELEASING.md
+docs/WEBSITE.md
+docs/plans/README.md
+docs/plans/archive/001-initial-development.md
+docs/plans/archive/002-packaging.md
+docs/plans/archive/003-website.md
+website/README.md
+```
+
+**V6 Rename integrity and working tree.** M1 recorded `R098` for 002 and 003, and an
+addition rather than a rename for 001 (Section 9.2); `git status --porcelain` was empty after
+the M4 commit, and during M5 it lists only the three edited files:
+
+```text
+ M PLAN.md
+ M README.md
+ M docs/plans/archive/003-website.md
+```
+
+**V7 Budget check** (`Get-Content | .Count`):
+
+| Document | Budget | Measured | Result |
+| --- | --- | --- | --- |
+| `README.md` | 150-230 | 251 | 21 over; accepted deviation |
+| `docs/ARCHITECTURE.md` | 150-250 | 250 | at the limit |
+| `docs/MODELS.md` | 150-250 | 250 | at the limit |
+| `docs/DEVELOPMENT.md` | 120-200 | 158 | within |
+| `docs/RELEASING.md` | 100-180 | 171 | within |
+| `docs/WEBSITE.md` | 250-400 | 398 | within |
+| `website/README.md` | 20-40 | 39 | within |
+| `docs/plans/README.md` | 40-80 | 83 | 3 over |
+
+**V8 Fact provenance.** The figures the new documents assert were re-checked against the code
+and the repository rather than restated: `WINDOW_SIZE`, `WINDOW_MIN_SIZE`, and
+`BACKGROUND_COLOR` in `backend/main.py`; the three bridge methods in `backend/api.py`; the
+`0.90` threshold, `20` MB upload limit, and `PNG`/`JPEG` formats in
+`backend/adapters/numbers.py`; the single category and single model in
+`backend/model_registry.py`; `OutputBaseFilename`, `AppId`, and `PrivilegesRequired` in
+`packaging/recogniser.iss`; `1.0.0` in `packaging/version.txt`; the actions, permissions, and
+`path: './website'` in `.github/workflows/static.yml`. `docs/WEBSITE.md`'s served
+`README.md` size of 30,939 B matches the blob at the deployed commit `36f3689`.
+
+**V9 Scope guard.** `git diff --stat` for M5 lists only `PLAN.md`, `README.md`, and
+`docs/plans/archive/003-website.md`.
+
+**V10 No-push confirmation.** Nothing was pushed at any point:
+
+```text
+PS> git status -sb
+## main...origin/main [ahead 4]
+```
+
+The four commits ahead of `origin/main` are M1-M4, each accepted before the next began.
+
+**Archive preservation.** Each archived body was compared with the blob it came from, after
+line-ending normalisation, and is identical:
+
+```text
+docs/plans/archive/001-initial-development.md: header 17 lines, body 457 lines,
+  36f3689:PLAN.md 457 lines, body IDENTICAL
+docs/plans/archive/002-packaging.md: header 17 lines, body 1118 lines,
+  36f3689:PACKAGING_PLAN.md 1118 lines, body IDENTICAL
+docs/plans/archive/003-website.md: header 17 lines, body 1203 lines,
+  36f3689:WEBPLAN.md 1203 lines, body IDENTICAL
+```
+
+Only the 17-line header of each file was added, and the single header edit M5 made to 003 is
+its `Superseded by` field, which `docs/plans/README.md` allows to change.
 
 ## Appendix A - Fact-to-document mapping after the reorganisation
 

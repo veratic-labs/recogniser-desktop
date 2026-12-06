@@ -9,7 +9,7 @@
 | Plan subject | Product website: requirements, content model, milestones M1-M6, and deployment plan |
 | Archived | 4 December 2026, from the repository root `WEBPLAN.md` |
 | Completion | No completion date is stated. The status line was never revised and still reads "planning draft v0.2 (not approved for implementation, nothing implemented)". Implementation ran in commits `a32ef1e`..`909ab9c`, the last dated 4 December 2026 |
-| Superseded by | [website/README.md](../../../website/README.md) for the site as it stands today, and `docs/WEBSITE.md` once a later milestone of the documentation reorganisation creates it |
+| Superseded by | [WEBSITE.md](../../WEBSITE.md) for the pages, content schemas, checker, and deployment as they stand today, with [website/README.md](../../../website/README.md) for the preview and check commands |
 | Supersedes | None |
 | Left as written — unmet deliverables | Section 10's M3 deliverable "at least the first real update article" is not met: `website/data/updates.json` is `[]`. The staging step in Section 12.2 (`rsync -a --exclude 'tools/' --exclude 'README.md'`) is not implemented: the deployed workflow uploads `./website` unchanged, so `README.md` and `tools/` are published. Archiving this plan does not mean those gaps are closed |
 | Lifecycle and archive conventions | [docs/plans/README.md](../README.md) |
