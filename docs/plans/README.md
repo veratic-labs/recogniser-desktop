@@ -75,7 +75,7 @@ work that resumes starts from a new plan, which may cite it.
 | 001 | [Initial development](archive/001-initial-development.md) | 4 December 2026 | Milestones 1–4 and the category-navigation refactor complete; the installer that it placed out of scope was delivered by 002 |
 | 002 | [Packaging](archive/002-packaging.md) | 4 December 2026 | Bundle and per-user installer built and accepted; signing and platform verification deferred |
 | 003 | [Website](archive/003-website.md) | 4 December 2026 | Pages, content model, checker, and deployment implemented; one content deliverable and the staged deployment unmet |
-| 004 | Documentation reorganisation | not archived | Active as the root `PLAN.md`; becomes `archive/004-documentation-reorganisation.md` on completion |
+| 004 | [Documentation reorganisation](archive/004-documentation-reorganisation.md) | 6 December 2026 | Ownership split across `docs/`, plan lifecycle and agent policy established, one owner per fact; workflow staging, website content, and installer naming left deferred |
 
 One line per plan here; the plan itself carries the detail.
 

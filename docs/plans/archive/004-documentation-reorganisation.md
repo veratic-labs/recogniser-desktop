@@ -1,3 +1,20 @@
+> **Historical record — not maintained.** This is a finished plan, kept as evidence of
+> what was decided, built, and accepted at the time. It describes the project as it stood
+> then, not as it stands now. Where it contradicts current behaviour, the current document
+> wins and this text is left as written.
+
+| Field | Value |
+| --- | --- |
+| Plan number | 004 |
+| Plan subject | Documentation reorganisation: structure, ownership, plan lifecycle, agent policy, and milestones M1-M5 |
+| Archived | 6 December 2026, from the repository root `PLAN.md` |
+| Completion | 6 December 2026. The user accepted M5 and approved the archival on that date. M1-M5 are the accepted commits `7a15563`, `953489c`, `5196a47`, `89333c9`, and `cd14cb4`, each reported and approved on its own, and nothing was pushed |
+| Superseded by | [plans/README.md](../README.md) for the plan lifecycle, [WEBSITE.md](../../WEBSITE.md) for website facts, [AGENTS.md](../../../AGENTS.md) for the agent policy, and the respective `docs/*.md` for the content it assigns |
+| Supersedes | None. The three plans this plan organises keep their own identity as 001, 002, and 003 |
+| Left as written — stale statements | The status line still reads "complete (5 December 2026) ... awaiting the user's acceptance of M5 and approval of the self-archive", and Section 9.3 and Section 14 still describe M5 as uncommitted and the plan as not archived. Those statements were true when written and are superseded by this header and by the M5 commit `cd14cb4` |
+| Relocation corrections | One, as Section 13.4 prescribes: the plan's only relative link, in the last sentence of Section 9.3, named `docs/plans/README.md` as a path from the repository root and now names `../README.md`, because the file moved one directory deeper. Every other mention of `PLAN.md` or `REORGANISATION_PLAN.md` in this body is a history note, not a link |
+| Lifecycle and archive conventions | [docs/plans/README.md](../README.md) |
+
 # Recogniser - Documentation Reorganisation Plan
 
 Status: **complete (5 December 2026) - M1-M5 delivered, awaiting the user's acceptance of
@@ -780,7 +797,7 @@ map onto its new Sections 3, 6, 8, 9, 10, and 11 instead of the six sections nam
 The archive move, the archived header, and the pointer updates in `README.md`,
 `AGENTS.md`, and `docs/plans/README.md` are prepared but not applied. Archiving carries its
 own approval, separate from milestone acceptance, as `AGENTS.md` Section 10 and
-[plans/README.md](docs/plans/README.md) both state.
+[plans/README.md](../README.md) both state.
 
 ---
 

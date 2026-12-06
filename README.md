@@ -114,10 +114,9 @@ tests/                test_registry_and_api.py, test_paths_and_diagnostics.py
 website/              Public site: pages, assets/, data/, tools/check_content.py
 docs/                 ARCHITECTURE.md, MODELS.md, DEVELOPMENT.md, BUILDING.md, INSTALL.md,
                       WEBSITE.md, RELEASING.md
-docs/plans/           README.md and archive/ with completed plans 001-003
+docs/plans/           README.md and archive/ with completed plans 001-004
 .github/workflows/    static.yml, which publishes website/ to GitHub Pages
-AGENTS.md, PLAN.md,   Agent workflow policy, the one active plan, and this entry point
-  README.md
+AGENTS.md, README.md  Agent workflow policy and this entry point
 requirements.txt      Runtime dependency version ranges
 LICENSE               Apache License 2.0
 ```
@@ -136,7 +135,7 @@ Every documentation file in the repository, with the subject each one owns.
 | Document | Owns |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Agent workflow: session start, boundaries, milestone reports, commit approval, no unprompted pushes |
-| [PLAN.md](PLAN.md) | The one active plan, present only while a substantial task is under way |
+| [004-documentation-reorganisation](docs/plans/archive/004-documentation-reorganisation.md) | The reorganisation of the documentation, kept as evidence |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, the bridge contract, the registry contract, and the result envelope |
 | [docs/MODELS.md](docs/MODELS.md) | Model registry, model integration requirements, preprocessing, and result policy |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Source environment, run and test commands, diagnostics, temporary files |
